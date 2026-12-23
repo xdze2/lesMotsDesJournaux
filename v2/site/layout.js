@@ -47,26 +47,37 @@ function choose(words, count) {
 const sq = x => x * x;
 const ASC = .76, DESC = .24;    // height of "d" above the baseline, depth of "p" below, in em
 const SPACE = .28;              // between two words, in em
+const BESIDE = .2;              // between a stack and its neighbour, in em of the line
+const TIGHT = .9, LOOSE = 1.15; // how much these spaces may shrink or grow to fill a line
 const STACK_EASE = .3;          // a stacked word may differ more from its wanted size: stacks give the page its rhythm
 const STACK_BONUS = 3;
-const BESIDE = .2;              // between a stack and its neighbour, in em of the line
+const UNEVEN = 2.2;             // the biggest row of a stack is at most this many times the smallest
 
-/* Ways to share the height of a line: 1/2 + 1/2, 2/3 + 1/3, 1/3 + 2/3, 1/3 + 1/3 + 1/3.
-   The top of the first row and the baseline of the last one are those of the line, so the rows
-   are a bit smaller than the fraction: the letters going down (p, g) need room between them. */
-const STACKS = [[1, 1], [2, 1], [1, 2], [1, 1, 1]].map(parts => {
-  const last = parts.length - 1;
-  const unit = ASC / parts.reduce((t, p, r) => t + p * (r < last ? ASC + DESC : ASC), 0);
-  let top = 0;
-  return parts.map(p => {
-    const row = { size: p * unit, base: top + p * unit * ASC - ASC };   // base: from the baseline of the line
-    top += p * unit * (ASC + DESC);
-    return row;
+/* A stack is a block: its rows (lists of words) all have the same width, and together the height of the line.
+   The first row starts at the top of the line, the last one shares its baseline.
+   Sizes are for a line of 1px. Returns null when the rows are too uneven. */
+function block(words, rows) {
+  const ems = rows.map(row => row.reduce((t, i) => t + words[i].ink.w, SPACE * (row.length - 1)));
+  const last = rows.length - 1;
+  const width = ASC / ems.reduce((t, em, r) => t + (r < last ? ASC + DESC : ASC) / em, 0);
+  const sizes = ems.map(em => width / em), smallest = Math.min(...sizes);
+  if (Math.max(...sizes) > UNEVEN * smallest) return null;
+  const items = [];
+  let top = -ASC;                       // from the baseline of the line
+  rows.forEach((row, r) => {
+    let x = 0;
+    for (const i of row) {
+      items.push({ i, size: sizes[r], x, base: top + sizes[r] * ASC });
+      x += (words[i].ink.w + SPACE) * sizes[r];
+    }
+    top += sizes[r] * (ASC + DESC);
   });
-});
+  return { items, width, smallest };
+}
 
 /* All the lines that can start with word i, for a font size of 1px:
-   {next, width, white, items: [{i, size, x, base}]}. A line has 1 to 4 full-height words and at most 2 stacks. */
+   {next, ink, gaps, stacks, items: [{i, size, x, gap, base}]}. A line has 1 to 4 full-height words and at most 2 stacks.
+   ink = width without the spaces between words and stacks, gaps = total of these spaces, x and gap = the same before an item. */
 function linesFrom(words, i, W) {
   const out = [];
   const legible = (width, size) => size * W / width > MIN - 2;
@@ -76,63 +87,64 @@ function linesFrom(words, i, W) {
     for (const o of items) o.size < 1 ? most = Math.max(most, words[o.i].score) : least = Math.min(least, words[o.i].score);
     return most <= 1.1 * least;
   };
-  const grow = (j, items, width, full, stacks, white) => {
-    if (full && (!stacks || fair(items))) out.push({ next: j, items, width, white, stacks });
+  const grow = (j, items, ink, gaps, full, stacks) => {
+    if (full && (!stacks || fair(items))) out.push({ next: j, items, ink, gaps, stacks });
     if (j >= words.length) return;
     const afterStack = items.length && items.at(-1).size < 1;
     if (full < 4) {
-      const x = items.length ? width + (afterStack ? BESIDE : SPACE) : 0;
-      grow(j + 1, [...items, { i: j, size: 1, x, base: 0 }], x + words[j].ink.w, full + 1, stacks, white);
+      const gap = items.length ? gaps + (afterStack ? BESIDE : SPACE) : 0;
+      grow(j + 1, [...items, { i: j, size: 1, x: ink, gap, base: 0 }], ink + words[j].ink.w, gap, full + 1, stacks);
     }
-    if (stacks < 2 && !afterStack) for (const rows of STACKS) {
-      const x0 = items.length ? width + BESIDE : 0;
-      // each row holds one or two words
-      const fill = (r, k, placed, widths) => {
-        if (r === rows.length) {
-          const w = Math.max(...widths);
-          const empty = widths.reduce((t, v, m) => t + (w - v) * rows[m].size, 0);
-          if (Math.min(...widths) > .55 * w && legible(x0 + w, Math.min(...rows.map(o => o.size)))) grow(k, [...items, ...placed], x0 + w, full, stacks + 1, white + empty);
-          return;
-        }
-        let x = 0;
-        for (let m = k; m < Math.min(k + 2, words.length); m++) {
-          if (m > k) x += SPACE * rows[r].size;
-          placed = [...placed, { i: m, size: rows[r].size, x: x0 + x, base: rows[r].base }];
-          x += words[m].ink.w * rows[r].size;
-          fill(r + 1, m + 1, placed, [...widths, x]);
-        }
-      };
-      if (legible(width + 1, Math.min(...rows.map(o => o.size)))) fill(0, j, [], []);
-    }
+    if (stacks === 2 || afterStack) return;
+    const gap = items.length ? gaps + BESIDE : 0;
+    // 2 or 3 rows of one or two words
+    const fill = (k, rows, left) => {
+      if (!left) {
+        const b = block(words, rows);
+        if (b && legible(ink + gap + b.width, b.smallest))
+          grow(k, [...items, ...b.items.map(o => ({ ...o, x: ink + o.x, gap }))], ink + b.width, gap, full, stacks + 1);
+        return;
+      }
+      if (k < words.length) fill(k + 1, [...rows, [k]], left - 1);
+      if (k + 1 < words.length) fill(k + 2, [...rows, [k, k + 1]], left - 1);
+    };
+    for (const n of [2, 3]) if (legible(ink + gap + .8, 1 / n)) fill(j, [], n);
   };
   grow(i, [], 0, 0, 0, 0);
   return out;
 }
 
-/* Best way to cut the words into lines, by dynamic programming: sizes as close as possible to the wanted ones. */
+/* Best way to cut the words into lines, by dynamic programming: sizes as close as possible to the wanted ones.
+   A line fills the width: the spaces change first, within limits, then the font size. */
 function setLines(words, lines, W, k) {
   const n = words.length, want = words.map(d => Math.max(MIN, Math.min(MAX, d.size * k)));
   const best = new Array(n + 1).fill(null);
   best[n] = { cost: 0 };
   for (let i = n - 1; i >= 0; i--) for (const line of lines[i]) {
-    const S = Math.min(W / line.width, MAX * 1.15);
-    let cost = best[line.next].cost + 2 - STACK_BONUS * line.stacks + 60 * line.white * S / W + 60 * (1 - S * line.width / W);
+    let ideal = 0, weight = 0;            // font size the words of this line would like
+    for (const o of line.items) if (o.size === 1) { ideal += want[o.i] * Math.log(want[o.i]); weight += want[o.i]; }
+    ideal = Math.exp(ideal / weight);
+    const S = Math.min(MAX * 1.15, Math.max(W / (line.ink + LOOSE * line.gaps), Math.min(W / (line.ink + TIGHT * line.gaps), ideal)));
+    const stretch = line.gaps ? Math.min(LOOSE, (W / S - line.ink) / line.gaps) : 1;
+    let cost = best[line.next].cost + 2 - STACK_BONUS * line.stacks + 60 * (1 - S * (line.ink + stretch * line.gaps) / W)
+      + 4 * sq(Math.log(stretch));
     for (const o of line.items) {
       if (best[i] && cost >= best[i].cost) break;
       const size = o.size * S, w = want[o.i];
       cost += (o.size < 1 ? STACK_EASE : 1) * w * sq(Math.log(size / w)) * (size > w ? 1.5 : 1) + (size < MIN ? 40 * (MIN - size) : 0);
     }
-    if (!best[i] || cost < best[i].cost) best[i] = { cost, line, S };
+    if (!best[i] || cost < best[i].cost) best[i] = { cost, line, S, stretch };
   }
   // write positions, y = baseline
   const placed = [];
   let y = 0, row = 0;
   for (let i = 0; i < n; i = best[i].line.next, row++) {
-    const { line, S } = best[i];
+    const { line, S, stretch } = best[i];
     if (i) y += LEAD;
     const up = Math.max(...line.items.map(o => words[o.i].ink.up * o.size - o.base)) * S;
     const down = Math.max(...line.items.map(o => words[o.i].ink.down * o.size + o.base)) * S;
-    for (const o of line.items) placed.push({ d: words[o.i], size: o.size * S, x: o.x * S, y: y + up + o.base * S, row });
+    for (const o of line.items)
+      placed.push({ d: words[o.i], size: o.size * S, x: (o.x + stretch * o.gap) * S, y: y + up + o.base * S, row });
     y += up + down;
   }
   return { placed, height: y, lines: row };

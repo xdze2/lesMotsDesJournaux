@@ -8,8 +8,9 @@ Each column shows the words used more than usual at that time, grouped by story.
 - **Stories**: words whose daily curves rise and fall together ("Trump", "Donald") are grouped. Each extra word
   of a story counts a bit less, so one big event does not hide the others. Words of a story sit next to each other.
 - **Capitals**: the dataset is all lowercase; `casing.py` restores them with a word list, the 2016 articles and rules.
-- **Layout**: in a line all words have the same height, or are stacked to share that height
-  (1/2 + 1/2, 2/3 + 1/3, 1/3 + 1/3 + 1/3). `site/layout.js` picks the lines that change the word sizes least.
+- **Layout**: in a line all words have the same height, or are stacked in a block of that height, whose rows all
+  have the same width. The font size makes each line fill the column; the spaces change only a little.
+  `site/layout.js` picks the lines that change the word sizes least.
 
 ## Run it
 

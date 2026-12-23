@@ -102,9 +102,16 @@ const position = () => {
   return { from: Math.max(FIRST_YEAR, toYear(keys[state.first])), to: Math.min(LAST_YEAR + 1, toYear(keys[last]) + SPAN[state.level]) };
 };
 function redraw() { for (const el of columns.values()) el.remove(); columns.clear(); refresh(); }
-function goTo(date) { wall.scrollLeft = locate(state.level, date) * COL; refresh(); }
+// The date asked for, and where the wall stopped. A level with few columns cannot always scroll to it,
+// so as long as the wall has not moved, the next zoom starts from this date and not from the first column.
+let asked = null;
+function goTo(date) {
+  wall.scrollLeft = locate(state.level, date) * COL;
+  asked = { date, left: wall.scrollLeft };
+  refresh();
+}
 function setLevel(level, date) {
-  date ??= index[state.level][state.first];
+  date ??= asked?.left === wall.scrollLeft ? asked.date : index[state.level][state.first];
   state.level = level;
   document.querySelectorAll(".zoom button").forEach(b => b.setAttribute("aria-pressed", b.dataset.level === level));
   track.style.width = `${index[level].length * COL}px`;
@@ -114,6 +121,7 @@ function setLevel(level, date) {
   let i = locate(level, date);
   if (index[level][i] < date && i + 1 < index[level].length && index[level][i + 1].startsWith(date)) i++;
   wall.scrollLeft = i * COL;
+  asked = { date, left: wall.scrollLeft };
   refresh();
 }
 const keyOf = year => {

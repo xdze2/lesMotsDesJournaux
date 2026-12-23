@@ -138,7 +138,19 @@ function setLines(words, lines, W, k) {
   return { placed, height: y, lines: row };
 }
 
-/* Set a whole column in a W x H box. Returns [{d, size, x, y}], y = baseline. */
+/* The size is chosen for the layout, so the grey level corrects it: a word set larger than its importance
+   asks for gets paler, a smaller one darker. Font height counts, not surface, or long words would all be pale. */
+const GREY_POWER = .5;          // 0 = no correction, 1 = full: darkness x height matches the importance
+const PALEST = .6;              // darkness of --faint compared with --ink (style.css)
+function correctGrey(placed) {
+  const ratios = placed.map(o => o.size / o.d.size).sort((a, b) => a - b), usual = ratios[ratios.length >> 1];
+  for (const o of placed) {
+    const dark = (PALEST + (1 - PALEST) * o.d.tone) * (o.d.size * usual / o.size) ** GREY_POWER;
+    o.tone = Math.max(0, Math.min(1, (dark - PALEST) / (1 - PALEST)));
+  }
+}
+
+/* Set a whole column in a W x H box. Returns [{d, size, tone, x, y}], y = baseline; tone: 0 = palest, 1 = darkest. */
 export function setColumn(words, W, H) {
   if (!words?.length || H < 60) return [];
   const count = Math.max(8, Math.min(words.length, Math.round(H * W / 4300)));
@@ -157,6 +169,7 @@ export function setColumn(words, W, H) {
     const k = (lo + hi) / 2, t = setLines(all, lines, W, k);
     if (t.height <= H) { lo = k; fit = t; } else hi = k;
   }
+  correctGrey(fit.placed);
   // share what is left between the lines, so that columns end at the same height
   const spare = fit.lines > 1 ? Math.min(8, Math.max(0, H - fit.height) / (fit.lines - 1)) : 0;
   return fit.placed.map(o => ({ ...o, y: o.y + o.row * spare })).filter(o => o.y <= H);

@@ -69,10 +69,10 @@ async function drawColumn(i) {
   track.append(col);
   const words = await wordsOf(level, key);
   if (!col.isConnected) return;
-  for (const { d, size, x, y } of setColumn(words, COL - 28, wall.clientHeight - 56)) {
+  for (const { d, size, tone, x, y } of setColumn(words, COL - 28, wall.clientHeight - 56)) {
     const b = document.createElement("button");
     b.textContent = b.dataset.w = d.text;
-    b.style.cssText = `font:${fontOf(d.weight, size.toFixed(2))};line-height:1;left:${x.toFixed(1)}px;top:${(y - size * baseline()).toFixed(1)}px;--t:${Math.round(100 * d.tone)}%`;
+    b.style.cssText = `font:${fontOf(d.weight, size.toFixed(2))};line-height:1;left:${x.toFixed(1)}px;top:${(y - size * baseline()).toFixed(1)}px;--t:${Math.round(100 * tone)}%`;
     b.onclick = () => toggleWord(d.text);
     b.onpointermove = e => showTip(e, [[null, `${d.n} fois`, `×${String(d.ratio).replace(".", ",")} par rapport à d’habitude`]]);
     b.onpointerleave = hideTip;

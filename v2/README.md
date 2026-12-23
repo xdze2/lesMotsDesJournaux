@@ -3,7 +3,7 @@
 A wall of words from *Le Monde*, 1944–2022: one column per period: 10 years, 5 years, year, 3 months, month, week or day.
 Each column shows the words used more than usual at that time, grouped by story.
 
-- **Size and darkness**: how unusual the word is, compared with the 12 months before (5 years for the year view,
+- **Size and darkness**: together, how unusual the word is (a word enlarged to fill its line gets a bit paler), compared with the 12 months before (5 years for the year view,
   10 years for the 5- and 10-year views; the first of those columns is compared with the 10 years after).
 - **Stories**: words whose daily curves rise and fall together ("Trump", "Donald") are grouped. Each extra word
   of a story counts a bit less, so one big event does not hide the others. Words of a story sit next to each other.

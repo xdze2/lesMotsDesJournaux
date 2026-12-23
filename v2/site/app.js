@@ -73,8 +73,13 @@ async function drawColumn(i) {
     const b = document.createElement("button");
     b.textContent = b.dataset.w = d.text;
     b.style.cssText = `font:${fontOf(d.weight, size.toFixed(2))};line-height:1;left:${x.toFixed(1)}px;top:${(y - size * baseline()).toFixed(1)}px;--t:${Math.round(100 * tone)}%`;
-    b.onclick = () => toggleWord(d.text);
-    b.onpointermove = e => showTip(e, [[null, `${d.n} fois`, `×${String(d.ratio).replace(".", ",")} par rapport à d’habitude`]]);
+    const hint = e => showTip(e, [[null, `${d.n} fois`, `×${String(d.ratio).replace(".", ",")} par rapport à d’habitude`]], null,
+      state.words.some(s => s.w === d.text) ? "remove" : "add");
+    b.onclick = async e => {
+      await toggleWord(d.text);
+      if (b.isConnected && b.matches(":hover")) hint(e);      // the click now does the opposite
+    };
+    b.onpointermove = hint;
     b.onpointerleave = hideTip;
     box.append(b);
   }
@@ -249,7 +254,8 @@ $("#table-btn").onclick = e => {
 };
 
 // ---------- tooltip ----------
-function showTip(e, rows, title) {
+// action: what a click does, "add" or "remove" the curve of the word
+function showTip(e, rows, title, action) {
   tip.replaceChildren(...(title ? [Object.assign(document.createElement("div"), { textContent: title })] : []),
     ...rows.map(([slot, value, name]) => {
       const div = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span");
@@ -257,6 +263,8 @@ function showTip(e, rows, title) {
       b.textContent = value; s.textContent = name; div.append(b, s);
       return div;
     }));
+  if (action) tip.append(Object.assign(document.createElement("div"), { className: `action ${action}`,
+    textContent: action === "add" ? "Voir la courbe" : "Retirer la courbe" }));
   tip.hidden = false;
   tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
   tip.style.top = `${Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8)}px`;

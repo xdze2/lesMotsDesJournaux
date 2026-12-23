@@ -1,10 +1,10 @@
-// Les mots des journaux: a scrollable wall of words, one column per year, month, week or day.
+// Les mots des journaux: a scrollable wall of words, one column per period, from 10 years to 1 day.
 import { baseline, fontOf, setColumn } from "./layout.js";
 const $ = s => document.querySelector(s);
 const SHARDS = 512;                    // must match export.py
-const LEVELS = ["year", "month", "week", "day"];
+const LEVELS = ["decade", "five", "year", "quarter", "month", "week", "day"];
 const COL = innerWidth < 500 ? 250 : 300;
-const wall = $("#wall"), track = $("#track"), tip = $("#tip");
+const wall = $("#wall"), track = $("#track"), tip = $("#tip"), timeline = $("#timeline");
 
 const cache = new Map();
 const load = path => {
@@ -24,14 +24,18 @@ const columns = new Map();                               // rendered columns, by
 const FIRST_YEAR = 1945, LAST_YEAR = 2022;
 const utc = key => new Date((key + "-01-01").slice(0, 10) + "T00:00Z");
 const fmt = (key, o) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...o }).format(utc(key));
+const years = (key, n) => `${Math.max(FIRST_YEAR, +key)}–${Math.min(LAST_YEAR, +key + n - 1)}`;
 const label = key => ({
+  decade: () => years(key, 10),
+  five: () => years(key, 5),
+  quarter: () => `${fmt(key, { month: "long" })}–${fmt(`${key.slice(0, 5)}${String(+key.slice(5) + 2).padStart(2, "0")}`, { month: "long", year: "numeric" })}`,
   year: () => key,
   month: () => fmt(key, { month: "long", year: "numeric" }),
   week: () => "Semaine du " + fmt(key, { day: "numeric", month: "long", year: "numeric" }),
   day: () => fmt(key, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
 })[state.level]();
 const toYear = key => { const d = utc(key); return d.getUTCFullYear() + (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 31557600000; };
-const SPAN = { year: 1, month: 1 / 12, week: 7 / 365.25, day: 1 / 365.25 };
+const SPAN = { decade: 10, five: 5, year: 1, quarter: 1 / 4, month: 1 / 12, week: 7 / 365.25, day: 1 / 365.25 };
 // last column starting at or before a date key
 function locate(level, date) {
   const keys = index[level];
@@ -42,7 +46,7 @@ function locate(level, date) {
 
 // ---------- wall ----------
 const wordsOf = async (level, key) =>
-  (await load(level === "year" || level === "month" ? level : `${level}/${key.slice(0, 4)}`))[key];
+  (await load(level === "week" || level === "day" ? `${level}/${key.slice(0, 4)}` : level))[key];
 
 async function drawColumn(i) {
   const level = state.level, key = index[level][i];
@@ -87,6 +91,7 @@ function refresh() {
   const p = position();
   $("#cursor").style.left = `${100 * (p.from - FIRST_YEAR) / (LAST_YEAR + 1 - FIRST_YEAR)}%`;
   $("#cursor").style.width = `${100 * (p.to - p.from) / (LAST_YEAR + 1 - FIRST_YEAR)}%`;
+  $("#cursor").classList.toggle("thin", (p.to - p.from) / (LAST_YEAR + 1 - FIRST_YEAR) * timeline.clientWidth < 12);
   drawNow();
   clearTimeout(refresh.t);
   refresh.t = setTimeout(saveUrl, 300);
@@ -94,7 +99,7 @@ function refresh() {
 const position = () => {
   const keys = index[state.level];
   const last = Math.min(keys.length - 1, state.first + Math.max(0, Math.floor(wall.clientWidth / COL) - 1));
-  return { from: toYear(keys[state.first]), to: toYear(keys[last]) + SPAN[state.level] };
+  return { from: Math.max(FIRST_YEAR, toYear(keys[state.first])), to: Math.min(LAST_YEAR + 1, toYear(keys[last]) + SPAN[state.level]) };
 };
 function redraw() { for (const el of columns.values()) el.remove(); columns.clear(); refresh(); }
 function goTo(date) { wall.scrollLeft = locate(state.level, date) * COL; refresh(); }
@@ -294,7 +299,6 @@ $("#search").onsubmit = e => {
 };
 
 // ---------- timeline ----------
-const timeline = $("#timeline");
 for (let y = 1950; y <= 2020; y += 10) {
   const s = document.createElement("span");
   s.textContent = y;

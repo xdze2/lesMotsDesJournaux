@@ -35,17 +35,24 @@ def shard(word):  # same hash as in app.js
 # --- the walls: {period key: [[word, score, n, times more than usual, story], ...]}
 MONDAY = dt.date(1944, 12, 18)
 KEYS = {
+    "decade": lambda t: str(t),
+    "five": lambda t: str(t),
     "year": lambda t: str(t),
+    "quarter": lambda t: f"{t // 4}-{t % 4 * 3 + 1:02d}",
     "month": lambda t: f"{t // 12}-{t % 12 + 1:02d}",
     "week": lambda t: (MONDAY + dt.timedelta(days=7 * t)).isoformat(),
     "day": lambda d: d.isoformat(),
 }
 FIRST_DAY = {
+    "decade": "make_date(t::INT, 1, 1)",
+    "five": "make_date(t::INT, 1, 1)",
     "year": "make_date(t::INT, 1, 1)",
+    "quarter": "make_date((t // 4)::INT, (t % 4 * 3 + 1)::INT, 1)",
     "month": "make_date((t // 12)::INT, (t % 12 + 1)::INT, 1)",
     "week": f"DATE '{MONDAY}' + 7 * t::INT",
     "day": "d",
 }
+OE_YEARS = {"decade": ("1980", "1990"), "five": ("1985", "1990")}
 label = make_caser()
 index = {}
 for level, key in KEYS.items():
@@ -54,13 +61,13 @@ for level, key in KEYS.items():
     for t, w, score, n, ratio, story in con.execute(
             f"SELECT {col}, w, score, n, n / e, c FROM top_{level} JOIN stories s USING (w) "
             f"WHERE s.level = '{level}' AND s.first = {FIRST_DAY[level]} ORDER BY {col}, score DESC").fetchall():
-        if w in HIDDEN or (w in OE_WORDS and key(t)[:4] in ("1987", "1988")):
+        if w in HIDDEN or (w in OE_WORDS and key(t)[:4] in OE_YEARS.get(level, ("1987", "1988"))):
             continue
         wall[key(t)].append([label(w), round(score, 1), n, round(ratio, 1) if ratio < 10 else round(ratio), story])
     if level == "day":                    # days with almost no paper
         wall = {k: ws for k, ws in wall.items() if len(ws) >= 10}
     index[level] = list(wall)
-    if level in ("year", "month"):
+    if level not in ("week", "day"):
         dump(f"{level}.json", wall)
     else:
         by_year = collections.defaultdict(dict)
@@ -72,9 +79,9 @@ for level, key in KEYS.items():
 dump("index.json", index)
 
 # --- the curves: monthly counts of every word shown on a wall, plus the common ones
-con.execute("""CREATE TEMP TABLE shown AS
+con.execute(f"""CREATE TEMP TABLE shown AS
     SELECT id, w, total FROM vocab WHERE total >= 3000 OR w IN (
-        SELECT w FROM top_year UNION SELECT w FROM top_month UNION SELECT w FROM top_week UNION SELECT w FROM top_day)""")
+        {" UNION ".join(f"SELECT w FROM top_{level}" for level in KEYS)})""")
 FIRST = 1944 * 12 + 11
 months = dict(con.execute(f"SELECT year(d)*12 + month(d) - 1 - {FIRST}, sum(total) FROM days GROUP BY 1").fetchall())
 dump("months.json", {"first": "1944-12", "total": [int(months.get(i, 0)) for i in range(max(months) + 1)]})

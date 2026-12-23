@@ -1,9 +1,10 @@
 # LMdJx v2, les mots des journaux
 
-A wall of words from *Le Monde*, 1944–2022: one column per year, month, week or day.
+A wall of words from *Le Monde*, 1944–2022: one column per period: 10 years, 5 years, year, 3 months, month, week or day.
 Each column shows the words used more than usual at that time, grouped by story.
 
-- **Size and darkness**: how unusual the word is, compared with the 12 months before (5 years for the year view).
+- **Size and darkness**: how unusual the word is, compared with the 12 months before (5 years for the year view,
+  10 years for the 5- and 10-year views; the first of those columns is compared with the 10 years after).
 - **Stories**: words whose daily curves rise and fall together ("Trump", "Donald") are grouped. Each extra word
   of a story counts a bit less, so one big event does not hide the others. Words of a story sit next to each other.
 - **Capitals**: the dataset is all lowercase; `casing.py` restores them with a word list, the 2016 articles and rules.

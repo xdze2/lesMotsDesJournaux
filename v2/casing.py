@@ -71,7 +71,7 @@ SPECIAL = {"covid": "Covid", "xi": "Xi", "iphone": "iPhone", "ipad": "iPad", "mc
            "daech": "Daech", "adsl": "ADSL", "nupes": "Nupes", "sri": "Sri", "ltd": "Ltd", "st": "St", "mr": "Mr",
            "xixe": "XIXe", "xviiie": "XVIIIe", "xxe": "XXe", "xxie": "XXIe", "xvie": "XVIe", "xviie": "XVIIe"}
 # abbreviations of election tables and broken words: not shown on the wall
-HIDDEN = set("""circ adj ext diss dém rég gén aut loc soc cons ét ép eõ int suppl mun rad cuménique bis ter cf voir art ex suffr ae
+HIDDEN = set("""circ adj ext diss dém rég gén aut loc soc cons ét ép eõ int suppl mun rad cuménique bis ter cf voir art ex suffr ae abst tch austr srinf élim daté reperes tél
              coeur coeurs oeil soeur soeurs moeurs manoeuvre manoeuvres""".split())
 ROMAN = re.compile(r"(x{0,3})(ix|iv|v?i{0,3})")
 COMMON_ENDING = re.compile(r".{4,}(istes?|ismes?|isations?|iennes?|iens|phobes?|phobie|logues?|logie|graphie|ements?|"

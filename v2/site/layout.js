@@ -12,7 +12,12 @@ function ink(word, weight) {
   if (!glyphs.has(key)) {
     ctx.font = fontOf(weight, 100);
     const m = ctx.measureText(word);
-    glyphs.set(key, { w: m.width / 100, up: m.actualBoundingBoxAscent / 100, down: Math.max(0, m.actualBoundingBoxDescent) / 100 });
+    // the same for each letter, with its position: [left, right, up, down]
+    const letters = [...word].map((ch, i, all) => {
+      const l = ctx.measureText(ch), x = ctx.measureText(all.slice(0, i + 1).join("")).width - l.width;
+      return [x / 100, (x + l.width) / 100, l.actualBoundingBoxAscent / 100, l.actualBoundingBoxDescent / 100];
+    });
+    glyphs.set(key, { letters, w: m.width / 100, up: m.actualBoundingBoxAscent / 100, down: Math.max(0, m.actualBoundingBoxDescent) / 100 });
   }
   return glyphs.get(key);
 }
@@ -28,7 +33,8 @@ export function baseline() {
   return base;
 }
 
-const LEAD = 6;                 // white space between two lines of ink
+const LEAD = 11;                // from the baseline of a line to the top of the next one
+const CLEAR = 4;                // at least this much between a letter going down (p, g) and the letters below it
 const MAX = 78, MIN = 12;       // font sizes
 
 /* Which words to show. Each further word of a story counts a bit less,
@@ -44,13 +50,32 @@ function choose(words, count) {
   return [...stories.values()].map(s => s.filter(d => kept.has(d))).filter(s => s.length);   // already by best score
 }
 
+/* Order of the words. Stories come by importance, but the least important lonely words do not all wait for the
+   bottom of the column: they go two by two after a big lonely word, to be stacked beside it. */
+const MIX = true;               // false: strictly by story, then by importance
+const BIG = .4, SMALL = .3;     // tones
+function arrange(stories) {
+  for (const s of stories) for (const d of s) d.alone = s.length === 1;
+  const small = stories.filter(s => s.length === 1 && s[0].tone < SMALL).map(s => s[0]);
+  const used = new Set(), out = [];
+  for (const s of stories) {
+    if (used.has(s[0])) continue;
+    out.push(...s);
+    if (MIX && s.length === 1 && s[0].tone > BIG && small.length > 1) for (const d of small.splice(-2)) { out.push(d); used.add(d); }
+  }
+  return out;
+}
+
 const sq = x => x * x;
+const STEP = 2;                 // px, precision of the spacing between lines
 const ASC = .76, DESC = .24;    // height of "d" above the baseline, depth of "p" below, in em
 const SPACE = .28;              // between two words, in em
 const BESIDE = .2;              // between a stack and its neighbour, in em of the line
 const TIGHT = .9, LOOSE = 1.15; // how much these spaces may shrink or grow to fill a line
 const STACK_EASE = .3;          // a stacked word may differ more from its wanted size: stacks give the page its rhythm
-const STACK_BONUS = 3;
+const STACK_BONUS = 1;
+const TOO_BIG = 2.5;            // a word too big is this many times worse than one too small
+const STRANGER = 6;             // cost of a stacked word beside another story than its own
 const UNEVEN = 2.2;             // the biggest row of a stack is at most this many times the smallest
 
 /* A stack is a block: its rows (lists of words) all have the same width, and together the height of the line.
@@ -87,8 +112,14 @@ function linesFrom(words, i, W) {
     for (const o of items) o.size < 1 ? most = Math.max(most, words[o.i].score) : least = Math.min(least, words[o.i].score);
     return most <= 1.1 * least;
   };
+  // stacked words that have a story, but not the one of a full-height word of the line
+  const strangers = items => {
+    const full = new Set();
+    for (const o of items) if (o.size === 1) full.add(words[o.i].c);
+    return items.filter(o => o.size < 1 && !words[o.i].alone && !full.has(words[o.i].c)).length;
+  };
   const grow = (j, items, ink, gaps, full, stacks) => {
-    if (full && (!stacks || fair(items))) out.push({ next: j, items, ink, gaps, stacks });
+    if (full && (!stacks || fair(items))) out.push({ next: j, items, ink, gaps, stacks, strangers: stacks ? strangers(items) : 0 });
     if (j >= words.length) return;
     const afterStack = items.length && items.at(-1).size < 1;
     if (full < 4) {
@@ -126,28 +157,38 @@ function setLines(words, lines, W, k) {
     ideal = Math.exp(ideal / weight);
     const S = Math.min(MAX * 1.15, Math.max(W / (line.ink + LOOSE * line.gaps), Math.min(W / (line.ink + TIGHT * line.gaps), ideal)));
     const stretch = line.gaps ? Math.min(LOOSE, (W / S - line.ink) / line.gaps) : 1;
-    let cost = best[line.next].cost + 2 - STACK_BONUS * line.stacks + 60 * (1 - S * (line.ink + stretch * line.gaps) / W)
+    let cost = best[line.next].cost + 2 - STACK_BONUS * line.stacks + STRANGER * line.strangers + 60 * (1 - S * (line.ink + stretch * line.gaps) / W)
       + 4 * sq(Math.log(stretch));
     for (const o of line.items) {
       if (best[i] && cost >= best[i].cost) break;
       const size = o.size * S, w = want[o.i];
-      cost += (o.size < 1 ? STACK_EASE : 1) * w * sq(Math.log(size / w)) * (size > w ? 1.5 : 1) + (size < MIN ? 40 * (MIN - size) : 0);
+      cost += (o.size < 1 ? STACK_EASE : 1) * w * sq(Math.log(size / w)) * (size > w ? TOO_BIG : 1) + (size < MIN ? 40 * (MIN - size) : 0);
     }
     if (!best[i] || cost < best[i].cost) best[i] = { cost, line, S, stretch };
   }
   // write positions, y = baseline
   const placed = [];
-  let y = 0, row = 0;
+  const floor = new Float32Array(Math.ceil(W / STEP) + 2);     // lowest ink so far, for each slice of the width
+  let row = 0, base = 0;
   for (let i = 0; i < n; i = best[i].line.next, row++) {
     const { line, S, stretch } = best[i];
-    if (i) y += LEAD;
-    const up = Math.max(...line.items.map(o => words[o.i].ink.up * o.size - o.base)) * S;
-    const down = Math.max(...line.items.map(o => words[o.i].ink.down * o.size + o.base)) * S;
-    for (const o of line.items)
-      placed.push({ d: words[o.i], size: o.size * S, x: (o.x + stretch * o.gap) * S, y: y + up + o.base * S, row });
-    y += up + down;
+    const items = line.items.map(o => ({ d: words[o.i], size: o.size * S, x: (o.x + stretch * o.gap) * S, y: o.base * S, row }));
+    // the same distance everywhere, more only where letters would touch
+    let y = row ? base + LEAD + ASC * S : 0;
+    const slices = (o, [a, b], f) => {
+      const last = Math.min(floor.length - 1, Math.floor((o.x + b * o.size) / STEP) + 1);
+      for (let s = Math.max(0, Math.floor((o.x + a * o.size) / STEP) - 1); s <= last; s++) f(s);
+    };
+    for (const o of items) for (const l of o.d.ink.letters)
+      slices(o, l, s => { y = Math.max(y, floor[s] + (row ? CLEAR : 0) + l[2] * o.size - o.y); });
+    for (const o of items) {
+      o.y += y;
+      for (const l of o.d.ink.letters) slices(o, l, s => { floor[s] = Math.max(floor[s], o.y + l[3] * o.size); });
+    }
+    base = y;
+    placed.push(...items);
   }
-  return { placed, height: y, lines: row };
+  return { placed, height: Math.max(...floor), lines: row };
 }
 
 /* The size is chosen for the layout, so the grey level corrects it: a word set larger than its importance
@@ -166,7 +207,8 @@ function correctGrey(placed) {
 export function setColumn(words, W, H) {
   if (!words?.length || H < 60) return [];
   const count = Math.max(8, Math.min(words.length, Math.round(H * W / 4300)));
-  const stories = choose(words, count), all = stories.flat();
+  const stories = choose(words, count);
+  let all = stories.flat();
   const max = Math.max(...all.map(d => d.score)), min = Math.min(...all.map(d => d.score));
   for (const d of all) {
     d.tone = ((d.score - min) / (max - min || 1)) ** .75;     // 0 = least important, 1 = most
@@ -174,6 +216,7 @@ export function setColumn(words, W, H) {
     d.weight = d.tone > .5 ? 700 : d.tone > .18 ? 600 : 500;
     d.ink = ink(d.text, d.weight);
   }
+  all = arrange(stories);
   const lines = all.map((_, i) => linesFrom(all, i, W));
   // largest scale that fits the height
   let lo = .45, hi = 1.7, fit = setLines(all, lines, W, lo);

@@ -6,11 +6,13 @@ Each column shows the words used more than usual at that time, grouped by story.
 - **Size and darkness**: together, how unusual the word is (a word enlarged to fill its line gets a bit paler), compared with the 12 months before (5 years for the year view,
   10 years for the 5- and 10-year views; the first of those columns is compared with the 10 years after).
 - **Stories**: words whose daily curves rise and fall together ("Trump", "Donald") are grouped. Each extra word
-  of a story counts a bit less, so one big event does not hide the others. Words of a story sit next to each other.
+  of a story counts a bit less, so one big event does not hide the others. Words of a story follow each other.
 - **Capitals**: the dataset is all lowercase; `casing.py` restores them with a word list, the 2016 articles and rules.
 - **Layout**: in a line all words have the same height, or are stacked in a block of that height, whose rows all
   have the same width. The font size makes each line fill the column; the spaces change only a little.
-  `site/layout.js` picks the lines that change the word sizes least.
+  `site/layout.js` picks the lines that change the word sizes least. Stacks prefer words of the same story; to mix
+  the sizes, the least important lonely words are placed after big ones, so neighbours are not always related
+  (`MIX = false` turns this off).
 
 ## Run it
 

@@ -54,8 +54,15 @@ async function drawColumn(i) {
   col.className = "col";
   col.style.cssText = `left:${i * COL}px;width:${COL}px`;
   const h2 = document.createElement("h2");
-  if (level === "day") h2.textContent = label(key);
-  else {
+  if (level === "day") {                 // no further zoom: an icon opens that day in the archive of Le Monde
+    const a = document.createElement("a");
+    a.title = "Voir ce jour dans les archives du Monde (nouvel onglet)";
+    a.setAttribute("aria-label", `${label(key)} dans les archives du Monde (nouvel onglet)`);
+    a.href = `https://www.lemonde.fr/archives-du-monde/${key.split("-").reverse().join("-")}/`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    h2.append(label(key), a);
+  } else {
     const b = document.createElement("button");
     b.textContent = label(key);
     b.title = "Zoomer";
@@ -135,21 +142,24 @@ const keyOf = year => {
 };
 
 // ---------- selected words ----------
+const STEP = 3;                         // months per point of the curves: 1, 3 or 12
 const shard = w => { let h = 0; for (const c of w) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return h % SHARDS; };
 async function rateOf(w) {
   const flat = (await load(`curve/${shard(w)}`))[w];
   if (!flat) return null;
   const n = new Array(months.total.length).fill(0);
   for (let i = 0, m = 0; i < flat.length; i += 2) n[m += flat[i]] = flat[i + 1];
-  // by year, per million words
-  const rate = [];
-  for (let y = FIRST_YEAR; y <= LAST_YEAR; y++) {
-    const a = (y - 1944) * 12 - 11;
-    let sum = 0, tot = 0;
-    for (let m = a; m < a + 12; m++) { sum += n[m] || 0; tot += months.total[m] || 0; }
-    rate.push({ y, n: sum, r: tot ? 1e6 * sum / tot : 0 });
-  }
-  return rate;
+  // per million words, every `step` months; r is null when nothing was printed
+  const by = step => {
+    const out = [];
+    for (let a = 1; a <= (LAST_YEAR + 1 - FIRST_YEAR) * 12; a += step) {      // month 0 is December 1944
+      let sum = 0, tot = 0;
+      for (let m = a; m < a + step; m++) { sum += n[m] || 0; tot += months.total[m] || 0; }
+      out.push({ y: FIRST_YEAR + (a - 1) / 12, n: sum, r: tot ? 1e6 * sum / tot : null });
+    }
+    return out;
+  };
+  return { curve: by(STEP), yearly: by(12) };
 }
 async function toggleWord(w) {
   if (state.words.some(d => d.w === w)) state.words = state.words.filter(d => d.w !== w);
@@ -204,31 +214,36 @@ const svgEl = (name, attrs, text) => {
 };
 function drawChart() {
   const W = $("#chart").clientWidth, H = 150, L = 44, R = 10, T = 18, B = 20;
-  const top = Math.max(...state.words.flatMap(d => d.rate.map(p => p.r))) || 1;
+  const top = Math.max(...state.words.flatMap(d => d.rate.curve.map(p => p.r))) || 1;
   const x = y => L + (y - FIRST_YEAR) / (LAST_YEAR + 1 - FIRST_YEAR) * (W - L - R);
   const v = r => H - B - r / top * (H - T - B);
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
-    "aria-label": `Fréquence par année de ${state.words.map(d => d.w).join(", ")}` });
+    "aria-label": `Fréquence de ${state.words.map(d => d.w).join(", ")}` });
   for (const g of [0, top / 2, top]) {
     svg.append(svgEl("line", { class: "grid", x1: L, x2: W - R, y1: v(g), y2: v(g) }),
       svgEl("text", { x: L - 6, y: v(g) + 4, "text-anchor": "end" }, nf.format(g)));
   }
-  svg.append(svgEl("text", { x: L, y: 10 }, "occurrences par million de mots"));
+  svg.append(svgEl("text", { x: L, y: 10 }, `occurrences par million de mots, ${{ 1: "par mois", 3: "par trimestre", 12: "par an" }[STEP]}`));
   for (let y = 1950; y <= 2020; y += 10) svg.append(svgEl("text", { x: x(y + .5), y: H - 5, "text-anchor": "middle" }, y));
   const now = svgEl("rect", { class: "now", y: T, height: H - T - B });
   svg.append(now);
   for (const d of state.words) svg.append(svgEl("path", { style: `stroke:var(--s${d.slot})`,
-    d: "M" + d.rate.map(p => `${x(p.y + .5).toFixed(1)},${v(p.r).toFixed(1)}`).join("L") }));
+    d: d.rate.curve.map((p, i, all) => p.r == null ? "" :
+      `${all[i - 1]?.r == null ? "M" : "L"}${x(p.y + STEP / 24).toFixed(1)},${v(p.r).toFixed(1)}`).join("") }));
   const cross = svgEl("line", { class: "cross", y1: T, y2: H - B, visibility: "hidden" });
   svg.append(cross);
   const yearAt = e => FIRST_YEAR + (e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R) * (LAST_YEAR + 1 - FIRST_YEAR);
+  const pointAt = e => Math.min(state.words[0].rate.curve.length - 1, Math.max(0, Math.floor((yearAt(e) - FIRST_YEAR) * 12 / STEP)));
+  const monthKey = i => `${FIRST_YEAR + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
   svg.onpointermove = e => {
-    const y = Math.min(LAST_YEAR, Math.max(FIRST_YEAR, Math.floor(yearAt(e))));
-    cross.setAttribute("x1", x(y + .5)); cross.setAttribute("x2", x(y + .5)); cross.setAttribute("visibility", "visible");
-    showTip(e, state.words.map(d => { const p = d.rate[y - FIRST_YEAR]; return [d.slot, nf.format(p.r), `${d.w} (${p.n} fois)`]; }), y);
+    const i = pointAt(e), at = x(FIRST_YEAR + (i + .5) * STEP / 12), a = monthKey(i * STEP), b = monthKey((i + 1) * STEP - 1);
+    cross.setAttribute("x1", at); cross.setAttribute("x2", at); cross.setAttribute("visibility", "visible");
+    const end = fmt(b, { month: "long", year: "numeric" });
+    showTip(e, state.words.map(d => { const p = d.rate.curve[i]; return [d.slot, p.r == null ? "–" : nf.format(p.r), `${d.w} (${p.n} fois)`]; }),
+      STEP === 12 ? a.slice(0, 4) : STEP === 1 ? end : `${fmt(a, { month: "long" })}–${end}`);
   };
   svg.onpointerleave = () => { cross.setAttribute("visibility", "hidden"); hideTip(); };
-  svg.onclick = e => goTo(keyOf(Math.floor(yearAt(e))));
+  svg.onclick = e => goTo(monthKey(pointAt(e) * STEP) + "-01");
   $("#chart").replaceChildren(svg);
   chart = { now, x };
   drawNow();
@@ -243,7 +258,7 @@ function drawTable() {
   const t = document.createElement("table");
   const row = (tag, cells) => { const tr = t.insertRow(); for (const c of cells) { const el = document.createElement(tag); el.textContent = c; tr.append(el); } };
   row("th", ["Année", ...state.words.map(d => `${d.w} (par million)`)]);
-  for (let i = LAST_YEAR - FIRST_YEAR; i >= 0; i--) row("td", [FIRST_YEAR + i, ...state.words.map(d => nf.format(d.rate[i].r))]);
+  for (let i = LAST_YEAR - FIRST_YEAR; i >= 0; i--) row("td", [FIRST_YEAR + i, ...state.words.map(d => nf.format(d.rate.yearly[i].r ?? 0))]);
   $("#table").replaceChildren(t);
 }
 $("#table-btn").onclick = e => {

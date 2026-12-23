@@ -33,4 +33,4 @@ The site is static: `site/` can be hosted anywhere.
 [regicid/1gram_lemonde](https://huggingface.co/datasets/regicid/1gram_lemonde), by the Gallicagram team,
 licence **CC BY-NC 4.0**: credit them, no commercial use.
 
-Limits: single words only (no "Panama Papers"), some wrong capitals, no article titles or links.
+Limits: single words only (no "Panama Papers"), some wrong capitals, no article titles. In the day view, the icon beside the date opens that day in the archive of Le Monde.

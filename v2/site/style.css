@@ -46,7 +46,7 @@ h1 { display: flex; align-items: center; gap: 14px; margin: 0 auto 0 0; font-wei
 #chart .grid { stroke: var(--rule); }
 #chart .now { fill: var(--ink); opacity: .08; }
 #chart .cross { stroke: var(--ink-2); }
-#chart path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+#chart path { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
 #table { max-height: 150px; overflow: auto; }
 #table th, #table td { text-align: right; padding: 2px 14px 2px 0; font-variant-numeric: tabular-nums; }
 
@@ -57,10 +57,12 @@ h1 { display: flex; align-items: center; gap: 14px; margin: 0 auto 0 0; font-wei
 .col h2 { position: relative; z-index: 1;   /* the box of a big word is taller than its ink: keep the title clickable */
   margin: 0; padding: 8px 14px; font: 600 14px/1.2 system-ui, sans-serif; }
 .col h2 button { border: 0; padding: 2px 4px; margin: -2px -4px; font-weight: 600; }
-.col h2 button::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px;
-  background: var(--ink-2); mask: var(--loupe) center / contain no-repeat; -webkit-mask: var(--loupe) center / contain no-repeat;
-  --loupe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.5' cy='6.5' r='5'/%3E%3Cpath d='M10.3 10.3 15 15M6.5 4.4v4.2M4.4 6.5h4.2'/%3E%3C/svg%3E"); }
-.col h2 button:hover::after { background: var(--ink); }
+.col h2 a { padding: 6px; margin: -6px 0 -6px; }   /* easier to click than the icon alone */
+.col h2 :is(button, a)::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px;
+  background: var(--ink-2); mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat;
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.5' cy='6.5' r='5'/%3E%3Cpath d='M10.3 10.3 15 15M6.5 4.4v4.2M4.4 6.5h4.2'/%3E%3C/svg%3E"); }
+.col h2 a::after { margin-left: 0; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 3H2.5v10.5H13v-4M9.5 1.5h5v5M14.5 1.5 7.5 8.5'/%3E%3C/svg%3E"); }
+.col h2 :is(button, a):hover::after { background: var(--ink); }
 .words { position: relative; margin: 4px 14px 0; }
 .words button { position: absolute; border: 0; border-radius: 0; padding: 0; background: none; white-space: nowrap;
   color: color-mix(in srgb, var(--ink) var(--t), var(--faint)); }

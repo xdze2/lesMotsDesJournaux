@@ -101,7 +101,7 @@ const position = () => {
   const last = Math.min(keys.length - 1, state.first + Math.max(0, Math.floor(wall.clientWidth / COL) - 1));
   return { from: Math.max(FIRST_YEAR, toYear(keys[state.first])), to: Math.min(LAST_YEAR + 1, toYear(keys[last]) + SPAN[state.level]) };
 };
-function redraw() { for (const el of columns.values()) el.remove(); columns.clear(); refresh(); }
+function redraw() { hideTip(); for (const el of columns.values()) el.remove(); columns.clear(); refresh(); }
 // The date asked for, and where the wall stopped. A level with few columns cannot always scroll to it,
 // so as long as the wall has not moved, the next zoom starts from this date and not from the first column.
 let asked = null;
@@ -177,12 +177,14 @@ function drawPanel() {
   const before = wall.clientHeight;
   $("#panel").hidden = !state.words.length;
   $("#chips").replaceChildren(...state.words.map(d => {
-    const li = document.createElement("li"), i = document.createElement("i"), x = document.createElement("button");
+    const li = document.createElement("li"), i = document.createElement("i"), b = document.createElement("button"), x = document.createElement("span");
     i.style.background = `var(--s${d.slot})`;
     x.textContent = "✕";
-    x.setAttribute("aria-label", `Retirer ${d.w}`);
-    x.onclick = () => toggleWord(d.w);
-    li.append(i, d.w, x);
+    b.title = "Retirer";
+    b.setAttribute("aria-label", `Retirer ${d.w}`);
+    b.onclick = () => toggleWord(d.w);
+    b.append(i, d.w, x);
+    li.append(b);
     return li;
   }));
   if (state.words.length) { drawChart(); drawTable(); }

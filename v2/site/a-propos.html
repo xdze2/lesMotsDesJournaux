@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À propos de LMdJx, les mots des journaux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Playfair+Display:ital,wght@0,500..700;1,500&display=block">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="about">
+<header>
+  <h1><a href="./"><span class="logo">LMdJx</span> <span class="sub">Les mots des journaux<br><small><i>Le Monde</i>, 1944–2022</small></span></a></h1>
+  <a class="button" id="back" href="./">Retour au mur</a>
+</header>
+<main>
+  <p class="lead">De quoi parlait-on la semaine dernière ?</p>
+  <p>On a souvent du mal à répondre. L’actualité arrive en continu, faite pour l’instant, le nouveau et le
+    spectaculaire. Une nouvelle chasse l’autre, et on oublie très vite.</p>
+  <p>Ce site propose l’inverse : prendre du recul. S’éloigner du flux quotidien, regarder une année ou dix ans d’un seul
+    coup d’œil, retrouver ce qui semblait si important et voir ce qui a duré. Sans notification, sans urgence.</p>
+  <p>La première version suivait les flux RSS des quotidiens français. Celle-ci remonte le temps avec les mots du
+    <i>Monde</i>, de 1944 à 2022. Pour chaque période, elle montre les mots que le journal a employés plus que d’habitude.</p>
+
+  <h2>Lire le mur</h2>
+  <ul>
+    <li>Une colonne correspond à une période, de 10 ans à un seul jour.</li>
+    <li>Plus un mot est grand et contrasté, plus son emploi est inhabituel à ce moment-là.</li>
+    <li>Les mots d’une même histoire se suivent, comme « Wojtyla » et « Cracovie » en octobre 1978.</li>
+  </ul>
+
+  <h2>Se déplacer</h2>
+  <ul>
+    <li>Faites défiler le mur, ou cliquez sur la frise du bas pour changer d’époque.</li>
+    <li>Cliquez sur la date d’une colonne pour zoomer sur cette période.</li>
+    <li>Cliquez sur un mot pour voir sa courbe depuis 1945. On peut en comparer trois.
+      Le bouton « Score » montre quand le mot a fait l’actualité, au lieu de sa fréquence.</li>
+    <li>Dans la vue par jour, l’icône à côté de la date ouvre ce jour dans les archives du <i>Monde</i>.</li>
+  </ul>
+
+  <h2>1. Chaque mot reçoit un score</h2>
+  <p>Les mots les plus fréquents sont toujours les mêmes : « le », « de », « France ». Le site cherche donc les mots
+    <em>inhabituels</em>. Il compte chaque mot dans la période, puis compare ce nombre à celui qu’on attendait d’après les
+    12 mois précédents. Plus l’écart est net, plus le score est haut.</p>
+  <p>Ce calcul se fait <strong>mot par mot</strong>, sans regarder les autres. En octobre 1978, « pape » apparaît 468 fois
+    au lieu de 100 : son score est 26,6. « Wojtyla » n’apparaît que 97 fois, mais il était presque inconnu avant : son score
+    est 29,1, et il est écrit plus gros.</p>
+  <figure>
+    <div class="legend"><span style="--c:var(--s0)">pape</span><span class="dash">attendu</span></div>
+    <div id="fig-rate" class="chart"></div>
+    <div id="fig-score" class="chart"></div>
+    <figcaption>En haut, la fréquence du mot ; en bas, son score. Le score ne monte que quand le mot dépasse ce qu’on
+      attendait : la mort de Paul VI en août 1978, l’élection de Jean-Paul II en octobre, sa visite en France au printemps 1980.</figcaption>
+  </figure>
+  <p>Pour les longues périodes, la comparaison remonte plus loin : 5 ans pour une année, 10 ans pour les vues de 5 et
+    10 ans. Les toutes premières colonnes de ces deux vues n’ont pas de passé : elles sont comparées aux 10 années suivantes.</p>
+
+  <h2>2. Les mots sont groupés en histoires</h2>
+  <p>Deux mots appartiennent à la même histoire quand leurs courbes montent et descendent ensemble, jour après jour.
+    C’est un calcul statistique : le programme ne connaît pas le sens des mots, et il se trompe parfois.</p>
+  <figure>
+    <div class="legend"><span style="--c:var(--s0)">Wojtyla</span><span style="--c:var(--s1)">Cracovie</span><span style="--c:var(--s2)">agnelet</span></div>
+    <div id="fig-story" class="chart"></div>
+    <figcaption>« Wojtyla » et « Cracovie » montent ensemble après l’élection du 16 octobre 1978 : une même histoire.
+      « Agnelet » suit son propre rythme : une autre histoire.</figcaption>
+  </figure>
+
+  <h2>3. La colonne est composée</h2>
+  <p>Les histoires ne changent pas le score d’un mot. Elles servent à deux choses :</p>
+  <ul>
+    <li><b>Varier les sujets.</b> Un grand événement pourrait remplir toute la colonne. Pour choisir les mots affichés, le
+      premier mot d’une histoire garde donc tout son score, le deuxième compte pour 84 %, le troisième pour 71 %, etc.
+      Les autres sujets gardent ainsi une place.</li>
+    <li><b>Ranger les mots.</b> Les mots d’une même histoire sont placés les uns à la suite des autres.</li>
+  </ul>
+  <p>La taille et le contraste d’un mot viennent de son score complet. La taille est ensuite un peu ajustée, pour que
+    chaque ligne remplisse la largeur de la colonne.</p>
+
+  <h2>Les algorithmes</h2>
+  <ul>
+    <li><b>Score :</b> rapport de vraisemblance (<i lang="en">log-likelihood ratio</i>, G²), sous la forme d’un résidu de
+      déviance de Poisson. En linguistique de corpus, on parle de <i lang="en">keyness</i>. Avec <i>n</i> emplois observés et
+      <i>e</i> attendus :<br><span class="formula">score = √( 2 × ( <i>n</i> ln(<i>n</i>/<i>e</i>) − (<i>n</i> − <i>e</i>) ) )</span></li>
+    <li><b>Histoires :</b> corrélation de Pearson entre les courbes, puis classification ascendante hiérarchique
+      (<i lang="en">hierarchical clustering</i>) à lien moyen (UPGMA).</li>
+    <li><b>Mise en page :</b> programmation dynamique, dans l’esprit de l’algorithme de Knuth et Plass, qui coupe les lignes
+      dans TeX.</li>
+  </ul>
+
+  <h2>Les limites</h2>
+  <ul>
+    <li>Les données ne contiennent que des mots isolés : « Panama Papers » n’existe pas, seulement « Panama » et « Papers ».</li>
+    <li>Elles ne contiennent ni les titres ni le texte des articles.</li>
+    <li>Tout y est en minuscules. Les majuscules sont devinées à l’aide de listes de noms et de sigles, d’articles de
+      2016 et d’un dictionnaire : un mot qui n’y figure pas est en général pris pour un nom propre. Il reste des erreurs.</li>
+    <li>Un mot fréquent n’est pas forcément un événement important : le mur reflète les choix d’un seul journal.</li>
+  </ul>
+
+  <h2>Les données</h2>
+  <p>Le nombre d’emplois de chaque mot, jour par jour, vient du jeu de données
+    <a href="https://huggingface.co/datasets/regicid/1gram_lemonde">1gram_lemonde</a> de l’équipe de <a href="https://www.gallicagram.com/">Gallicagram</a>,
+    qui permet aussi de tracer l’usage d’un mot dans la presse et les livres. Il est sous licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr">CC BY-NC 4.0</a> (pas d’usage commercial).
+    Après nettoyage, il reste environ 1,4 milliard de mots. Ce site n’est pas lié au journal <i>Le Monde</i>.</p>
+</main>
+<div id="tip" hidden></div>
+<script src="a-propos.js" type="module"></script>
+<script>
+  // coming from the wall: go back to the same place
+  document.querySelector("#back").onclick = e => {
+    if (document.referrer.startsWith(location.origin) && history.length > 1) { e.preventDefault(); history.back(); }
+  };
+</script>
+</body>
+</html>

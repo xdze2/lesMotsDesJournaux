@@ -1,10 +1,11 @@
 // Les mots des journaux: a scrollable wall of words, one column per period, from 10 years to 1 day.
+import { hideTip, lineChart, nf, showTip } from "./chart.js";
 import { baseline, fontOf, setColumn } from "./layout.js";
 const $ = s => document.querySelector(s);
 const SHARDS = 512;                    // must match export.py
 const LEVELS = ["decade", "five", "year", "quarter", "month", "week", "day"];
 const COL = innerWidth < 500 ? 250 : 300;
-const wall = $("#wall"), track = $("#track"), tip = $("#tip"), timeline = $("#timeline");
+const wall = $("#wall"), track = $("#track"), timeline = $("#timeline");
 
 const cache = new Map();
 const load = path => {
@@ -17,7 +18,7 @@ const load = path => {
 const [index, months] = await Promise.all([load("index"), load("months"),
   ...[500, 600, 700].map(w => document.fonts.load(fontOf(w, 40), "aéœ").catch(() => {}))]);   // words are measured before drawing
 
-const state = { level: "month", first: 0, words: [] };   // words: [{w, slot, rate}]
+const state = { level: "month", first: 0, words: [], plot: "rate" };   // words: [{w, slot, rate}], plot: "rate" or "score"
 const columns = new Map();                               // rendered columns, by position
 
 // ---------- dates ----------
@@ -149,17 +150,21 @@ async function rateOf(w) {
   if (!flat) return null;
   const n = new Array(months.total.length).fill(0);
   for (let i = 0, m = 0; i < flat.length; i += 2) n[m += flat[i]] = flat[i + 1];
-  // per million words, every `step` months; r is null when nothing was printed
-  const by = step => {
-    const out = [];
-    for (let a = 1; a <= (LAST_YEAR + 1 - FIRST_YEAR) * 12; a += step) {      // month 0 is December 1944
-      let sum = 0, tot = 0;
-      for (let m = a; m < a + step; m++) { sum += n[m] || 0; tot += months.total[m] || 0; }
-      out.push({ y: FIRST_YEAR + (a - 1) / 12, n: sum, r: tot ? 1e6 * sum / tot : null });
+  // one point every STEP months: r = per million words, null when nothing was printed;
+  // score and ratio = compared with the 12 months before, as in score.py, null in 1945
+  const sumOf = (list, a, b) => { let sum = 0; for (let m = a; m < b; m++) sum += list[m] || 0; return sum; };
+  const rate = [];
+  for (let a = 1; a <= (LAST_YEAR + 1 - FIRST_YEAR) * 12; a += STEP) {      // month 0 is December 1944
+    const sum = sumOf(n, a, a + STEP), tot = sumOf(months.total, a, a + STEP);
+    const point = { y: FIRST_YEAR + (a - 1) / 12, n: sum, r: tot ? 1e6 * sum / tot : null, score: null, ratio: null };
+    if (tot && a > 12) {
+      const expected = (sumOf(n, a - 12, a) + 1) * tot / sumOf(months.total, a - 12, a);
+      point.ratio = sum / expected;
+      point.score = sum > expected ? Math.sqrt(2 * (sum * Math.log(point.ratio) - (sum - expected))) : 0;
     }
-    return out;
-  };
-  return { curve: by(STEP), yearly: by(12) };
+    rate.push(point);
+  }
+  return rate;
 }
 async function toggleWord(w) {
   if (state.words.some(d => d.w === w)) state.words = state.words.filter(d => d.w !== w);
@@ -185,7 +190,6 @@ function highlight(root) {
     if (hit) b.style.setProperty("--c", `var(--s${hit.slot})`);
   }
 }
-const nf = new Intl.NumberFormat("fr-FR", { maximumSignificantDigits: 3 });
 
 let chart = null;
 function drawPanel() {
@@ -202,89 +206,40 @@ function drawPanel() {
     li.append(b);
     return li;
   }));
-  if (state.words.length) { drawChart(); drawTable(); }
+  if (state.words.length) drawChart();
   if (wall.clientHeight !== before) redraw(); else highlight(track);
 }
-const NS = "http://www.w3.org/2000/svg";
-const svgEl = (name, attrs, text) => {
-  const el = document.createElementNS(NS, name);
-  for (const k in attrs) el.setAttribute(k, attrs[k]);
-  if (text != null) el.textContent = text;
-  return el;
-};
+const monthKey = i => `${FIRST_YEAR + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;     // 0 = January 1945
 function drawChart() {
-  const W = $("#chart").clientWidth, H = 150, L = 44, R = 10, T = 18, B = 20;
-  const top = Math.max(...state.words.flatMap(d => d.rate.curve.map(p => p.r))) || 1;
-  const x = y => L + (y - FIRST_YEAR) / (LAST_YEAR + 1 - FIRST_YEAR) * (W - L - R);
-  const v = r => H - B - r / top * (H - T - B);
-  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
-    "aria-label": `Fréquence de ${state.words.map(d => d.w).join(", ")}` });
-  for (const g of [0, top / 2, top]) {
-    svg.append(svgEl("line", { class: "grid", x1: L, x2: W - R, y1: v(g), y2: v(g) }),
-      svgEl("text", { x: L - 6, y: v(g) + 4, "text-anchor": "end" }, nf.format(g)));
-  }
-  svg.append(svgEl("text", { x: L, y: 10 }, `occurrences par million de mots, ${{ 1: "par mois", 3: "par trimestre", 12: "par an" }[STEP]}`));
-  for (let y = 1950; y <= 2020; y += 10) svg.append(svgEl("text", { x: x(y + .5), y: H - 5, "text-anchor": "middle" }, y));
-  const now = svgEl("rect", { class: "now", y: T, height: H - T - B });
-  svg.append(now);
-  for (const d of state.words) svg.append(svgEl("path", { style: `stroke:var(--s${d.slot})`,
-    d: d.rate.curve.map((p, i, all) => p.r == null ? "" :
-      `${all[i - 1]?.r == null ? "M" : "L"}${x(p.y + STEP / 24).toFixed(1)},${v(p.r).toFixed(1)}`).join("") }));
-  const cross = svgEl("line", { class: "cross", y1: T, y2: H - B, visibility: "hidden" });
-  svg.append(cross);
-  const yearAt = e => FIRST_YEAR + (e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R) * (LAST_YEAR + 1 - FIRST_YEAR);
-  const pointAt = e => Math.min(state.words[0].rate.curve.length - 1, Math.max(0, Math.floor((yearAt(e) - FIRST_YEAR) * 12 / STEP)));
-  const monthKey = i => `${FIRST_YEAR + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
-  svg.onpointermove = e => {
-    const i = pointAt(e), at = x(FIRST_YEAR + (i + .5) * STEP / 12), a = monthKey(i * STEP), b = monthKey((i + 1) * STEP - 1);
-    cross.setAttribute("x1", at); cross.setAttribute("x2", at); cross.setAttribute("visibility", "visible");
-    const end = fmt(b, { month: "long", year: "numeric" });
-    showTip(e, state.words.map(d => { const p = d.rate.curve[i]; return [d.slot, p.r == null ? "–" : nf.format(p.r), `${d.w} (${p.n} fois)`]; }),
-      STEP === 12 ? a.slice(0, 4) : STEP === 1 ? end : `${fmt(a, { month: "long" })}–${end}`);
-  };
-  svg.onpointerleave = () => { cross.setAttribute("visibility", "hidden"); hideTip(); };
-  svg.onclick = e => goTo(monthKey(pointAt(e) * STEP) + "-01");
-  $("#chart").replaceChildren(svg);
-  chart = { now, x };
+  const words = state.words, points = words[0].rate, score = state.plot === "score";
+  document.querySelectorAll("#plot button").forEach(b => b.setAttribute("aria-pressed", b.dataset.plot === state.plot));
+  chart = lineChart($("#chart"), {
+    from: FIRST_YEAR, to: LAST_YEAR + 1, xs: points.map(p => p.y + STEP / 24),
+    ticks: [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map(y => [y + .5, y]),
+    unit: `${score ? "score (keyness)" : "occurrences par million de mots"}, ${{ 1: "par mois", 3: "par trimestre", 12: "par an" }[STEP]}`,
+    aria: `${score ? "Score" : "Fréquence"} de ${words.map(d => d.w).join(", ")}`,
+    series: words.map(d => ({ slot: d.slot, values: d.rate.map(p => score ? p.score : p.r) })),
+    rows: i => words.map(d => {
+      const p = d.rate[i], value = score ? p.score : p.r;
+      return [d.slot, value == null ? "–" : nf.format(value), `${d.w} (${p.n} fois${score && p.ratio != null ? `, ×${nf.format(p.ratio)}` : ""})`];
+    }),
+    title: i => {
+      const a = monthKey(i * STEP), end = fmt(monthKey((i + 1) * STEP - 1), { month: "long", year: "numeric" });
+      return STEP === 12 ? a.slice(0, 4) : STEP === 1 ? end : `${fmt(a, { month: "long" })}–${end}`;
+    },
+    pick: i => goTo(monthKey(i * STEP) + "-01"),
+  });
   drawNow();
 }
+document.querySelectorAll("#plot button").forEach(b => b.onclick = () => { state.plot = b.dataset.plot; drawChart(); saveUrl(); });
 function drawNow() {
   if (!chart || !state.words.length) return;
   const p = position();
-  chart.now.setAttribute("x", chart.x(p.from));
-  chart.now.setAttribute("width", Math.max(3, chart.x(p.to) - chart.x(p.from)));
+  const a = chart.x(p.from), width = chart.x(p.to) - a, thin = width < 12;      // thin: a solid bar, like on the timeline
+  chart.now.setAttribute("x", thin ? a + width / 2 - 2 : a);
+  chart.now.setAttribute("width", thin ? 4 : width);
+  chart.now.classList.toggle("thin", thin);
 }
-function drawTable() {
-  const t = document.createElement("table");
-  const row = (tag, cells) => { const tr = t.insertRow(); for (const c of cells) { const el = document.createElement(tag); el.textContent = c; tr.append(el); } };
-  row("th", ["Année", ...state.words.map(d => `${d.w} (par million)`)]);
-  for (let i = LAST_YEAR - FIRST_YEAR; i >= 0; i--) row("td", [FIRST_YEAR + i, ...state.words.map(d => nf.format(d.rate.yearly[i].r ?? 0))]);
-  $("#table").replaceChildren(t);
-}
-$("#table-btn").onclick = e => {
-  const on = $("#table").hidden;
-  $("#table").hidden = !on; $("#chart").hidden = on;
-  e.currentTarget.setAttribute("aria-pressed", on);
-  if (!on) drawChart();
-};
-
-// ---------- tooltip ----------
-// action: what a click does, "add" or "remove" the curve of the word
-function showTip(e, rows, title, action) {
-  tip.replaceChildren(...(title ? [Object.assign(document.createElement("div"), { textContent: title })] : []),
-    ...rows.map(([slot, value, name]) => {
-      const div = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span");
-      if (slot != null) { const i = document.createElement("i"); i.style.background = `var(--s${slot})`; div.append(i); }
-      b.textContent = value; s.textContent = name; div.append(b, s);
-      return div;
-    }));
-  if (action) tip.append(Object.assign(document.createElement("div"), { className: `action ${action}`,
-    textContent: action === "add" ? "Voir la courbe" : "Retirer la courbe" }));
-  tip.hidden = false;
-  tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
-  tip.style.top = `${Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8)}px`;
-}
-function hideTip() { tip.hidden = true; }
 
 // ---------- search ----------
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -347,7 +302,6 @@ timeline.onpointermove = e => { if (timeline.hasPointerCapture(e.pointerId)) scr
 
 // ---------- navigation ----------
 document.querySelectorAll(".zoom button").forEach(b => b.onclick = () => setLevel(b.dataset.level));
-$("#random").onclick = () => goTo(index[state.level][Math.floor(Math.random() * index[state.level].length)]);
 wall.addEventListener("scroll", () => { hideTip(); requestAnimationFrame(refresh); }, { passive: true });
 wall.addEventListener("wheel", e => {                    // a vertical wheel scrolls through time
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.ctrlKey) { e.preventDefault(); wall.scrollLeft += e.deltaY; }
@@ -361,8 +315,9 @@ addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout
 
 function saveUrl() {
   const words = state.words.map(d => encodeURIComponent(d.w)).join(",");
-  history.replaceState(null, "", `#${state.level}/${index[state.level][state.first]}${words ? "/" + words : ""}`);
+  history.replaceState(null, "", `#${state.level}/${index[state.level][state.first]}${words ? "/" + words + (state.plot === "score" ? "/score" : "") : ""}`);
 }
-const [level, date, words] = location.hash.slice(1).split("/");
+const [level, date, words, plot] = location.hash.slice(1).split("/");
+if (plot === "score") state.plot = plot;
 setLevel(LEVELS.includes(level) ? level : "month", /^\d{4}/.test(date || "") ? date : "2015-11");
 for (const w of (words || "").split(",").filter(Boolean)) await toggleWord(decodeURIComponent(w));

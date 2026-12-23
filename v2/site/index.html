@@ -26,23 +26,25 @@
            role="combobox" aria-expanded="false" aria-controls="suggest">
     <ul id="suggest" role="listbox" hidden></ul>
   </form>
-  <button id="random" title="Aller à une date au hasard">Au hasard</button>
+  <a class="button" href="a-propos.html">À propos</a>
 </header>
 
 <section id="panel" hidden>
   <div class="panel-head">
     <ul id="chips"></ul>
-    <button id="table-btn" aria-pressed="false">Tableau</button>
+    <div id="plot" class="switch" role="group" aria-label="Valeur du graphique">
+      <button data-plot="rate" title="Combien de fois le mot est employé">Fréquence</button>
+      <button data-plot="score" title="À quel point le mot est inhabituel, par rapport aux 12 mois précédents">Score</button>
+    </div>
   </div>
-  <div id="chart"></div>
-  <div id="table" hidden></div>
+  <div id="chart" class="chart"></div>
 </section>
 
 <main id="wall" tabindex="0" aria-label="Mur de mots, défilement horizontal"><div id="track"></div></main>
 
 <nav id="timeline" aria-label="Frise 1944-2022"><div id="ticks"></div><div id="cursor"></div></nav>
 <footer>Mots plus fréquents que d’habitude dans <i>Le Monde</i>, 1944–2022.
-  Données : <a href="https://huggingface.co/datasets/regicid/1gram_lemonde">Gallicagram, 1gram_lemonde</a> (CC BY-NC 4.0).</footer>
+  Données : <a href="https://www.gallicagram.com/">Gallicagram</a>, <a href="https://huggingface.co/datasets/regicid/1gram_lemonde">1gram_lemonde</a> (CC BY-NC 4.0).</footer>
 <div id="tip" hidden></div>
 <script src="app.js" type="module"></script>
 </body>

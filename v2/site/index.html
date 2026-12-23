@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les mots des journaux</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Les mots des journaux</h1>
+  <div class="zoom" role="group" aria-label="Niveau de zoom">
+    <button data-level="year">Années</button>
+    <button data-level="month">Mois</button>
+    <button data-level="week">Semaines</button>
+    <button data-level="day">Jours</button>
+  </div>
+  <form id="search">
+    <input id="q" type="search" placeholder="Chercher un mot…" autocomplete="off" aria-label="Chercher un mot"
+           role="combobox" aria-expanded="false" aria-controls="suggest">
+    <ul id="suggest" role="listbox" hidden></ul>
+  </form>
+  <button id="random" title="Aller à une date au hasard">Au hasard</button>
+</header>
+
+<section id="panel" hidden>
+  <div class="panel-head">
+    <ul id="chips"></ul>
+    <button id="table-btn" aria-pressed="false">Tableau</button>
+  </div>
+  <div id="chart"></div>
+  <div id="table" hidden></div>
+</section>
+
+<main id="wall" tabindex="0" aria-label="Mur de mots, défilement horizontal"><div id="track"></div></main>
+
+<nav id="timeline" aria-label="Frise 1944-2022"><div id="ticks"></div><div id="cursor"></div></nav>
+<footer>Mots plus fréquents que d’habitude dans <i>Le Monde</i>, 1944–2022.
+  Données : <a href="https://huggingface.co/datasets/regicid/1gram_lemonde">Gallicagram, 1gram_lemonde</a> (CC BY-NC 4.0).</footer>
+<div id="tip" hidden></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>

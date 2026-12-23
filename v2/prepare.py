@@ -35,7 +35,16 @@ con.execute("""CREATE TEMP TABLE fix AS
     SELECT a.w AS bad, b.w AS good FROM sums a JOIN sums b ON b.w = 'é' || substr(a.w, 2)
     WHERE a.w LIKE 'e%' AND length(a.w) > 3 AND b.total > a.total""")
 con.execute("""INSERT INTO fix VALUES ('ile', 'île'), ('iles', 'îles'), ('uvre', 'œuvre'), ('uvres', 'œuvres'),
-    ('oeuvre', 'œuvre'), ('oeuvres', 'œuvres')""")
+    ('oeuvre', 'œuvre'), ('oeuvres', 'œuvres'), ('laicité', 'laïcité'), ('laique', 'laïque'), ('laiques', 'laïques')""")
+# here the wrong form is the frequent one, because the word almost always starts with a capital
+con.execute("""INSERT INTO fix SELECT w, 'é' || substr(w, 2) FROM (SELECT unnest(['etats', 'egypte', 'elysée',
+    'elysées', 'ecosse', 'edouard', 'equateur', 'ethiopie', 'eric', 'emile', 'etienne', 'erythrée', 'elisabeth',
+    'elisabethville', 'evian', 'emilie', 'eliane', 'edith', 'elie', 'edgar', 'epinay', 'evry']) AS w)
+    WHERE w NOT IN (SELECT bad FROM fix) AND w NOT IN ('edgar', 'elie')""")
+# around 1987 the text lost its î, ï and ë: "connaitre", "haiti"
+con.execute("""INSERT INTO fix SELECT a.w, arg_max(b.w, b.total) FROM sums a
+    JOIN sums b ON a.w = translate(b.w, 'îïë', 'iie') AND a.w <> b.w AND b.total > a.total
+    WHERE length(a.w) > 3 AND a.w NOT IN (SELECT bad FROM fix) GROUP BY a.w""")
 con.execute("UPDATE forms SET w = fix.good FROM fix WHERE forms.w = fix.bad")
 print(con.execute("SELECT bad FROM fix JOIN sums ON w = bad ORDER BY total DESC LIMIT 60").fetchall())
 step("vocabulary", f"""

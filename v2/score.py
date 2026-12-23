@@ -25,9 +25,9 @@ ur urs féd réf rép fd ve ud min sec pts mme mm nos vos blog abonnés""".split
 
 #        level   integer period index        ref  min_n  min days  min ratio  kept words
 LEVELS = {
-    "year":  ("year(d)",                      5,   60,    25,       1.5,       60),
-    "month": ("year(d)*12 + month(d) - 1",    12,  20,    4,        1.5,       45),
-    "week":  (f"datediff('day', {MONDAY}, d) // 7", 52, 10, 3,      2.0,       40),
+    "year":  ("year(d)",                      5,   60,    25,       1.5,       110),
+    "month": ("year(d)*12 + month(d) - 1",    12,  20,    4,        1.5,       90),
+    "week":  (f"datediff('day', {MONDAY}, d) // 7", 52, 10, 3,      2.0,       70),
 }
 SCORE = "sqrt(greatest(0, 2*(n*ln(n/e) - (n - e))))"
 
@@ -69,6 +69,6 @@ con.execute(f"""
         JOIN tot ON tot.t = a.t JOIN days dd ON dd.d = c.d JOIN vocab v ON v.id = c.id
         WHERE c.n >= 5 AND a.nd >= 2 AND tot.ref_total > 0 AND v.w NOT IN (FROM banned))
     WHERE n / e >= 3
-    QUALIFY row_number() OVER (PARTITION BY d ORDER BY score DESC) <= 35""")
+    QUALIFY row_number() OVER (PARTITION BY d ORDER BY score DESC) <= 50""")
 log("day: " + str(con.execute("SELECT count(*), count(DISTINCT d), count(DISTINCT w) FROM top_day").fetchone()))
 con.close()

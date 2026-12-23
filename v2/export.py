@@ -1,4 +1,4 @@
-"""Step 3: write the static JSON files used by the site (site/data/)."""
+"""Step 4: write the static JSON files used by the site (site/data/)."""
 import collections
 import datetime as dt
 import json
@@ -6,6 +6,8 @@ import pathlib
 import shutil
 
 import duckdb
+
+from casing import HIDDEN, OE_WORDS, make_caser
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE / "site/data"
@@ -30,7 +32,7 @@ def shard(word):  # same hash as in app.js
     return h % SHARDS
 
 
-# --- the walls: {period key: [[word, score, n, times more than usual], ...]}
+# --- the walls: {period key: [[word, score, n, times more than usual, story], ...]}
 MONDAY = dt.date(1944, 12, 18)
 KEYS = {
     "year": lambda t: str(t),
@@ -38,13 +40,25 @@ KEYS = {
     "week": lambda t: (MONDAY + dt.timedelta(days=7 * t)).isoformat(),
     "day": lambda d: d.isoformat(),
 }
+FIRST_DAY = {
+    "year": "make_date(t::INT, 1, 1)",
+    "month": "make_date((t // 12)::INT, (t % 12 + 1)::INT, 1)",
+    "week": f"DATE '{MONDAY}' + 7 * t::INT",
+    "day": "d",
+}
+label = make_caser()
 index = {}
 for level, key in KEYS.items():
     col = "d" if level == "day" else "t"
     wall = collections.defaultdict(list)
-    for t, w, score, n, ratio in con.execute(
-            f"SELECT {col}, w, score, n, n / e FROM top_{level} ORDER BY {col}, score DESC").fetchall():
-        wall[key(t)].append([w, round(score, 1), n, round(ratio, 1) if ratio < 10 else round(ratio)])
+    for t, w, score, n, ratio, story in con.execute(
+            f"SELECT {col}, w, score, n, n / e, c FROM top_{level} JOIN stories s USING (w) "
+            f"WHERE s.level = '{level}' AND s.first = {FIRST_DAY[level]} ORDER BY {col}, score DESC").fetchall():
+        if w in HIDDEN or (w in OE_WORDS and key(t)[:4] in ("1987", "1988")):
+            continue
+        wall[key(t)].append([label(w), round(score, 1), n, round(ratio, 1) if ratio < 10 else round(ratio), story])
+    if level == "day":                    # days with almost no paper
+        wall = {k: ws for k, ws in wall.items() if len(ws) >= 10}
     index[level] = list(wall)
     if level in ("year", "month"):
         dump(f"{level}.json", wall)
@@ -75,10 +89,10 @@ while batch := rows.fetchmany(5000):
         for m, n in zip(ms, ns):
             flat += [m - prev, n]
             prev = m
-        shards[shard(w)][w] = flat
+        shards[shard(label(w))][label(w)] = flat
 for i, part in enumerate(shards):
     dump(f"curve/{i}.json", part)
-words = [w for w, in con.execute("SELECT w FROM shown ORDER BY total DESC").fetchall()]
+words = [label(w) for w, in con.execute("SELECT w FROM shown ORDER BY total DESC").fetchall()]
 dump("words.json", words)
 print(len(words), "words with a curve;",
       round(sum(f.stat().st_size for f in OUT.rglob("*.json")) / 1e6), "MB")

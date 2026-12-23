@@ -1,15 +1,22 @@
-# Les mots des journaux, v2
+# LMdJx v2, les mots des journaux
 
 A wall of words from *Le Monde*, 1944–2022: one column per year, month, week or day.
-Each column shows the words used more than usual at that time.
+Each column shows the words used more than usual at that time, grouped by story.
+
+- **Size and darkness**: how unusual the word is, compared with the 12 months before (5 years for the year view).
+- **Stories**: words whose daily curves rise and fall together ("Trump", "Donald") are grouped. Each extra word
+  of a story counts a bit less, so one big event does not hide the others. Words of a story sit next to each other.
+- **Capitals**: the dataset is all lowercase; `casing.py` restores them with a word list, the 2016 articles and rules.
+- **Layout**: `site/layout.js` picks the line breaks that change the word sizes least, and justifies every line.
 
 ## Run it
 
 ```bash
 ./download.sh                                   # 1.7 GB, once
-uv venv && uv pip install duckdb                # once
+uv venv && uv pip install duckdb numpy scipy    # once
 .venv/bin/python prepare.py                     # clean the raw counts
 .venv/bin/python score.py                       # find the words that stand out
+.venv/bin/python stories.py                     # group them into stories
 .venv/bin/python export.py                      # write site/data/
 python3 -m http.server 8893 --directory site    # open http://localhost:8893
 ```
@@ -21,4 +28,4 @@ The site is static: `site/` can be hosted anywhere.
 [regicid/1gram_lemonde](https://huggingface.co/datasets/regicid/1gram_lemonde), by the Gallicagram team,
 licence **CC BY-NC 4.0**: credit them, no commercial use.
 
-Limits: single words only (no "panama papers"), lowercase, no article titles or links.
+Limits: single words only (no "Panama Papers"), some wrong capitals, no article titles or links.

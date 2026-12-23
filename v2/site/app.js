@@ -1,4 +1,5 @@
 // Les mots des journaux: a scrollable wall of words, one column per year, month, week or day.
+import { baseline, fontOf, setColumn } from "./layout.js";
 const $ = s => document.querySelector(s);
 const SHARDS = 512;                    // must match export.py
 const LEVELS = ["year", "month", "week", "day"];
@@ -13,7 +14,8 @@ const load = path => {
   }).catch(e => { cache.delete(path); throw e; }));
   return cache.get(path);
 };
-const [index, months] = await Promise.all([load("index"), load("months")]);
+const [index, months] = await Promise.all([load("index"), load("months"),
+  ...[500, 600, 700].map(w => document.fonts.load(fontOf(w, 40), "aéœ").catch(() => {}))]);   // words are measured before drawing
 
 const state = { level: "month", first: 0, words: [] };   // words: [{w, slot, rate}]
 const columns = new Map();                               // rendered columns, by position
@@ -36,30 +38,6 @@ function locate(level, date) {
   let lo = 0, hi = keys.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; keys[m] <= date ? lo = m : hi = m - 1; }
   return lo;
-}
-
-// ---------- word packing ----------
-const ctx = document.createElement("canvas").getContext("2d");
-const measure = (w, size) => { ctx.font = `${size}px Georgia, "Times New Roman", serif`; return ctx.measureText(w).width; };
-// Shelf packing: big words open a line, smaller ones stack in the space left at its end.
-function pack(words, W, H) {
-  const max = words[0][1], min = words[words.length - 1][1];
-  const free = [{ x: 0, y: 0, w: W, h: H }], placed = [];
-  for (const d of words) {
-    let size = Math.round(14 + 50 * Math.pow((d[1] - min) / (max - min || 1), .8));
-    let w = measure(d[0], size);
-    if (w > W) { size = Math.floor(size * W / w); w = measure(d[0], size); }
-    w = Math.ceil(w) + 8;
-    const h = Math.ceil(size * 1.06);
-    const i = free.findIndex(r => w - 8 <= r.w && h <= r.h);
-    if (i < 0) continue;
-    const r = free[i];
-    placed.push({ d, size, x: r.x, y: r.y });
-    free.splice(i, 1,
-      { x: r.x + w, y: r.y, w: r.w - w, h },
-      { x: r.x, y: r.y + h, w: r.w, h: r.h - h });
-  }
-  return placed;
 }
 
 // ---------- wall ----------
@@ -87,12 +65,12 @@ async function drawColumn(i) {
   track.append(col);
   const words = await wordsOf(level, key);
   if (!col.isConnected) return;
-  for (const { d, size, x, y } of pack(words, COL - 20, wall.clientHeight - 40)) {
+  for (const { d, size, x, y } of setColumn(words, COL - 28, wall.clientHeight - 56)) {
     const b = document.createElement("button");
-    b.textContent = b.dataset.w = d[0];
-    b.style.cssText = `font-size:${size}px;left:${x}px;top:${y}px`;
-    b.onclick = () => toggleWord(d[0]);
-    b.onpointermove = e => showTip(e, [[null, `${d[2]} fois`, `×${String(d[3]).replace(".", ",")} par rapport à d’habitude`]]);
+    b.textContent = b.dataset.w = d.text;
+    b.style.cssText = `font:${fontOf(d.weight, size.toFixed(2))};line-height:1;left:${x.toFixed(1)}px;top:${(y - size * baseline()).toFixed(1)}px;--t:${Math.round(100 * d.tone)}%`;
+    b.onclick = () => toggleWord(d.text);
+    b.onpointermove = e => showTip(e, [[null, `${d.n} fois`, `×${String(d.ratio).replace(".", ",")} par rapport à d’habitude`]]);
     b.onpointerleave = hideTip;
     box.append(b);
   }
@@ -158,8 +136,12 @@ async function rateOf(w) {
 async function toggleWord(w) {
   if (state.words.some(d => d.w === w)) state.words = state.words.filter(d => d.w !== w);
   else {
-    const rate = await rateOf(w);
-    if (!rate) return false;
+    let rate = await rateOf(w);
+    if (!rate) {                                         // links made before words had capitals
+      w = (await load("words")).find(x => x.toLowerCase() === w.toLowerCase());
+      rate = w && await rateOf(w);
+      if (!rate) return false;
+    }
     if (state.words.length === 3) state.words.shift();
     const slot = [0, 1, 2].find(s => !state.words.some(d => d.slot === s));
     state.words.push({ w, slot, rate });

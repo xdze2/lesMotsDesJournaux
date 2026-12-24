@@ -23,6 +23,7 @@ const columns = new Map();                               // rendered columns, by
 
 const CATEGORIES = { politique: "P", monde: "M", economie: "E", justice: "J", catastrophe: "X", sport: "S", culture: "C", science: "T" };   // as in categories.py
 const category = $("#category");
+const categoryNames = codes => [...category.options].filter(o => o.value && codes.includes(CATEGORIES[o.value])).map(o => o.text).join(" · ");
 category.onchange = () => { redraw(); saveUrl(); };
 
 // ---------- dates ----------
@@ -92,7 +93,8 @@ async function drawColumn(i) {
     const b = document.createElement("button");
     b.textContent = b.dataset.w = d.text;
     b.style.cssText = `font:${fontOf(d.weight, size.toFixed(2))};line-height:1;left:${x.toFixed(1)}px;top:${(y - size * baseline()).toFixed(1)}px;--t:${Math.round(100 * tone)}%`;
-    const hint = e => showTip(e, [[null, `${d.n} fois`, `×${String(d.ratio).replace(".", ",")} par rapport à d’habitude`]], null,
+    const hint = e => showTip(e, [[null, `${d.n} fois`, `×${String(d.ratio).replace(".", ",")} par rapport à d’habitude`],
+      ...(d.cat ? [[null, "", categoryNames(d.cat)]] : [])], null,
       state.words.some(s => s.w === d.text) ? "remove" : "add");
     b.onclick = async e => {
       await toggleWord(d.text);

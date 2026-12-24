@@ -41,9 +41,9 @@ const MAX = 78, MIN = 12;       // font sizes
    so one big event does not push all the other stories off the page. */
 function choose(words, count) {
   const stories = new Map();
-  for (const [text, score, n, ratio, c] of words) {
+  for (const [text, score, n, ratio, c, cat] of words) {
     if (!stories.has(c)) stories.set(c, []);
-    stories.get(c).push({ text, score, n, ratio, c });
+    stories.get(c).push({ text, score, n, ratio, c, cat });
   }
   for (const s of stories.values()) s.forEach((d, i) => { d.rank = d.score * .84 ** i; });
   const kept = new Set([...stories.values()].flat().sort((a, b) => b.rank - a.rank).slice(0, count));

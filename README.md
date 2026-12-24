@@ -34,6 +34,9 @@ python3 -m http.server 8893 --directory site    # http://localhost:8893
 
 `site/data/` (220 Mo) n'est pas dans git : ces commandes le reconstruisent.
 
+`./deploy.sh` publie `site/` avec ses données sur la branche `gh-pages` (GitHub Pages). Cette branche n'a qu'un seul commit,
+remplacé à chaque fois, pour que le dépôt ne grossisse pas.
+
 ## Fonctionnement
 
 - **Score** : chaque mot est comparé aux 12 mois précédents (5 ans pour la vue par année, 10 ans pour les vues de 5 et 10 ans ;
@@ -47,6 +50,8 @@ python3 -m http.server 8893 --directory site    # http://localhost:8893
   ambigus et classe les mots absents de la liste (`categories.py`).
 - **Mise en page** : dans une ligne, tous les mots ont la même hauteur, ou sont empilés dans un bloc de cette hauteur. `site/layout.js`
   choisit les lignes qui changent le moins la taille voulue des mots.
+
+Tests : `uv run python -m unittest` (Node.js sert à vérifier que Python et JavaScript trouvent les mêmes fichiers de courbes).
 
 Limites : des mots isolés seulement (pas de « Panama Papers »), quelques majuscules fausses, pas de titres d'articles.
 

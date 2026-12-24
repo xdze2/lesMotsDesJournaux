@@ -2,12 +2,10 @@
 
 The dataset is all lowercase. Rules, in order:
   1. the hand-made lists in words/ (acronyms, names that are also common words, recent common words)
-  2. the 2016 articles kept from v1, which have their original case
-  3. a word missing from v1's French word list is taken for a name
+  2. words/seen_2016.txt: the spelling most used in the newspaper articles of 2016 kept by v1
+  3. a word missing from words/french.txt is taken for a name
 """
-import collections
 import functools
-import json
 import pathlib
 import re
 
@@ -31,27 +29,9 @@ COMMON_ENDING = re.compile(r".{4,}(istes?|ismes?|isations?|iennes?|iens|phobes?|
                            r".{2}(tions?|ités?|iques|ants|aires|eurs|ées|isés?|ables|uel(le)?s?|ais|aises?)|trices?|euses?|ateurs?|ologiques?|matiques?|istiques?|nautes?|cides?|homa(l|le|les|ux))")
 
 
-def seen_in_2016():
-    """Case of the words found inside sentences of v1's archived articles."""
-    seen = collections.defaultdict(collections.Counter)
-    for path in (HERE / "dataRssAvant6avril").glob("*.json"):
-        for post in json.loads(path.read_text(encoding="utf-8")).values():
-            text = post.get("description") or post.get("summary") or ""
-            if isinstance(text, dict):
-                text = text.get("#text") or ""
-            for part in (post.get("title") or "", text):
-                part = re.sub(r"<[^>]*>", " ", part)
-                for m in re.finditer(r"(?<=[a-zà-ÿ,] )(?:[ldLD]['’])?([A-Za-zÀ-ÿœŒ-]+)", part):
-                    for x in m.group(1).split("-"):
-                        seen[x.lower()][x] += 1
-    return seen
-
-
 def make_caser():
-    words = (HERE / "listesMots_fr/liste_mots_utf8.txt").read_text(encoding="utf-8").splitlines()
-    french = {line.split("\t")[0] for line in words} | COMMON
-    french |= {w.replace("oe", "œ") for w in french if "oe" in w}
-    seen = seen_in_2016()
+    french = read_list("french") | COMMON
+    seen = {w.lower(): w for w in read_list("seen_2016")}
 
     @functools.cache
     def label(w):
@@ -66,10 +46,8 @@ def make_caser():
         known = w in french
         if not known and ROMAN.fullmatch(w):
             return w.upper()
-        if (forms := seen.get(w)) and (n := sum(forms.values())) >= 5:
-            best, k = forms.most_common(1)[0]
-            if k / n >= (0.95 if known else 0.7) and not (known and best.isupper()):
-                return best
+        if w in seen:
+            return seen[w]
         if known:
             return w
         for end in ("s", "e", "es", "x"):      # plural or feminine of a French word

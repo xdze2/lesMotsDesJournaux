@@ -52,8 +52,8 @@ remplacé à chaque fois, pour que le dépôt ne grossisse pas.
   les premières colonnes de ces deux vues sont comparées aux 10 années suivantes).
 - **Histoires** : les mots dont les courbes montent et descendent ensemble (« Trump », « Donald ») sont groupés. Chaque mot de plus
   dans une histoire compte un peu moins, pour qu'un grand événement ne cache pas les autres.
-- **Majuscules** : les données sont en minuscules. `casing.py` retrouve les majuscules avec les listes de `words/`, une liste de mots français
-  (`listesMots_fr`), les articles de 2016 gardés de la v1 (`dataRssAvant6avril`) et quelques règles.
+- **Majuscules** : les données sont en minuscules. `casing.py` retrouve les majuscules avec les listes de `words/`
+  (sigles, noms, mots français, orthographe des articles de presse de 2016) et quelques règles.
 - **Catégories** : `categories.tsv` donne une ou plusieurs catégories à environ 7 400 mots. La liste a été écrite par une IA (Claude) et
   seulement vérifiée par échantillons : elle se corrige à la main, puis `uv run export.py walls` suffit. L'histoire d'un mot règle les cas
   ambigus et classe les mots absents de la liste (`categories.py`).

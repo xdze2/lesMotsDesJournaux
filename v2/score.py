@@ -7,6 +7,8 @@ never changes. The first 5- and 10-year columns have no past: they use the 10 ye
     score    = sqrt(2 (n ln(n/expected) - (n - expected)))   ~ number of standard deviations
 Results go to data/work.duckdb, tables top_decade, top_five, top_year, top_quarter, top_month,
 top_week, top_day. To redo only some levels: python score.py decade five
+The words that come next, down to rank DEEP, go to tables more_decade ... more_day: export.py takes from
+them to fill a column with one category.
 """
 import pathlib
 import sys
@@ -38,7 +40,14 @@ LEVELS = {
 chosen = sys.argv[1:] or [*LEVELS, "day"]
 if "day" in chosen and "week" not in chosen:
     chosen.append("week")                 # the day level uses the week tables
+DEEP = 2000
 SCORE = "sqrt(greatest(0, 2*(n*ln(n/e) - (n - e))))"
+
+
+def save(level, col, keep):
+    """Split the temporary table ranked between the words of the wall and the next ones."""
+    for table, ranks in ((f"top_{level}", f"r <= {keep}"), (f"more_{level}", f"r > {keep}")):
+        con.execute(f"CREATE OR REPLACE TABLE {table} AS SELECT {col}, w, n, e, score FROM ranked WHERE {ranks}")
 
 
 def log(msg):
@@ -68,13 +77,14 @@ for level, (index, ref, min_n, min_days, min_ratio, keep) in LEVELS.items():
                coalesce({reference("n", "PARTITION BY id ")}, 0) AS ref_n
         FROM (SELECT id, {index} AS t, sum(n) AS n, count(*) AS nd FROM counts GROUP BY ALL)""")
     con.execute(f"""
-        CREATE OR REPLACE TABLE top_{level} AS
-        SELECT t, w, n, e, {SCORE} AS score FROM (
+        CREATE OR REPLACE TEMP TABLE ranked AS
+        SELECT t, w, n, e, {SCORE} AS score, row_number() OVER (PARTITION BY t ORDER BY score DESC, w) AS r FROM (
             SELECT t, w, n, nd, (ref_n + 1) * tot.total / ref_total AS e
             FROM agg_{level} JOIN tot USING (t) JOIN vocab USING (id)
             WHERE n >= {min_n} AND nd >= {min_days} AND ref_total > 0 AND w NOT IN (FROM banned))
         WHERE n / e >= {min_ratio}
-        QUALIFY row_number() OVER (PARTITION BY t ORDER BY score DESC) <= {keep}""")
+        QUALIFY r <= {DEEP}""")
+    save(level, "t", keep)
     log(f"{level}: " + str(con.execute(f"SELECT count(*), count(DISTINCT t), count(DISTINCT w) FROM top_{level}").fetchone()))
 
 # Day: same reference as its week. One long article can fill a day with its own words,
@@ -82,14 +92,15 @@ for level, (index, ref, min_n, min_days, min_ratio, keep) in LEVELS.items():
 if "day" not in chosen:
     sys.exit()
 con.execute(f"""
-    CREATE OR REPLACE TABLE top_day AS
-    SELECT d, w, n, e, {SCORE} AS score FROM (
+    CREATE OR REPLACE TEMP TABLE ranked AS
+    SELECT d, w, n, e, {SCORE} AS score, row_number() OVER (PARTITION BY d ORDER BY score DESC, w) AS r FROM (
         SELECT c.d, v.w, c.n, (a.ref_n + 1) * dd.total / tot.ref_total AS e
         FROM counts c
         JOIN agg_week a ON a.id = c.id AND a.t = datediff('day', {MONDAY}, c.d) // 7
         JOIN tot ON tot.t = a.t JOIN days dd ON dd.d = c.d JOIN vocab v ON v.id = c.id
         WHERE c.n >= 5 AND a.nd >= 2 AND tot.ref_total > 0 AND v.w NOT IN (FROM banned))
     WHERE n / e >= 3
-    QUALIFY row_number() OVER (PARTITION BY d ORDER BY score DESC) <= 50""")
+    QUALIFY r <= {DEEP}""")
+save("day", "d", 50)
 log("day: " + str(con.execute("SELECT count(*), count(DISTINCT d), count(DISTINCT w) FROM top_day").fetchone()))
 con.close()

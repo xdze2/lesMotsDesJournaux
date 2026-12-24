@@ -14,6 +14,11 @@ Each column shows the words used more than usual at that time, grouped by story.
   the sizes, the least important lonely words are placed after big ones, so neighbours are not always related
   (`MIX = false` turns this off).
 
+- **Categories**: `categories.tsv` gives one or more categories to about 7,400 words (all those of the 10-year, 5-year and
+  year walls, and the frequent ones of the others). It was written by an AI model (Claude), not checked word by word: correct it by hand.
+  The story of a word settles the unclear cases and labels the words that are not in the list (`categories.py`).
+  Choosing a category fills the columns with its words only, taken further down the ranking than the normal wall (`more_*` tables).
+
 ## Run it
 
 ```bash
@@ -22,7 +27,7 @@ uv venv && uv pip install duckdb numpy scipy    # once
 .venv/bin/python prepare.py                     # clean the raw counts
 .venv/bin/python score.py                       # find the words that stand out
 .venv/bin/python stories.py                     # group them into stories
-.venv/bin/python export.py                      # write site/data/
+.venv/bin/python export.py                      # write site/data/ ("export.py walls": without the curves, after a change in categories.tsv)
 python3 -m http.server 8893 --directory site    # open http://localhost:8893
 ```
 

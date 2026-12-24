@@ -21,6 +21,10 @@ const [index, months] = await Promise.all([load("index"), load("months"),
 const state = { level: "month", first: 0, words: [], plot: "rate" };   // words: [{w, slot, rate}], plot: "rate" or "score"
 const columns = new Map();                               // rendered columns, by position
 
+const CATEGORIES = { politique: "P", monde: "M", economie: "E", justice: "J", catastrophe: "X", sport: "S", culture: "C", science: "T" };   // as in categories.py
+const category = $("#category");
+category.onchange = () => { redraw(); saveUrl(); };
+
 // ---------- dates ----------
 const FIRST_YEAR = 1945, LAST_YEAR = 2022;
 const utc = key => new Date((key + "-01-01").slice(0, 10) + "T00:00Z");
@@ -46,8 +50,15 @@ function locate(level, date) {
 }
 
 // ---------- wall ----------
-const wordsOf = async (level, key) =>
-  (await load(level === "week" || level === "day" ? `${level}/${key.slice(0, 4)}` : level))[key];
+async function wordsOf(level, key) {
+  const code = CATEGORIES[category.value], year = key.slice(0, 4);
+  const [all, more] = await Promise.all([load(level === "week" || level === "day" ? `${level}/${year}` : level),
+    code && load(`more/${level}/${year}`)]);
+  if (!code) return all[key];
+  // one category: its words of the wall, then the next best ones, each as a story of its own
+  const next = (more[key] || []).map(([text, score, n, ratio, cat], i) => [text, score, n, ratio, -1 - i, cat]);
+  return [...all[key], ...next].filter(d => d[5].includes(code)).sort((a, b) => b[1] - a[1]);
+}
 
 async function drawColumn(i) {
   const level = state.level, key = index[level][i];
@@ -91,6 +102,7 @@ async function drawColumn(i) {
     b.onpointerleave = hideTip;
     box.append(b);
   }
+  if (!words.length) box.textContent = "—";
   highlight(col);
 }
 
@@ -315,9 +327,12 @@ addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout
 
 function saveUrl() {
   const words = state.words.map(d => encodeURIComponent(d.w)).join(",");
-  history.replaceState(null, "", `#${state.level}/${index[state.level][state.first]}${words ? "/" + words + (state.plot === "score" ? "/score" : "") : ""}`);
+  // #level/date/words/score/category, without the empty parts at the end
+  const parts = [state.level, index[state.level][state.first], words, words && state.plot === "score" ? "score" : "", category.value];
+  history.replaceState(null, "", "#" + parts.join("/").replace(/\/+$/, ""));
 }
-const [level, date, words, plot] = location.hash.slice(1).split("/");
+const [level, date, words, plot, cat] = location.hash.slice(1).split("/");
 if (plot === "score") state.plot = plot;
+if (cat in CATEGORIES) category.value = cat;
 setLevel(LEVELS.includes(level) ? level : "month", /^\d{4}/.test(date || "") ? date : "2015-11");
 for (const w of (words || "").split(",").filter(Boolean)) await toggleWord(decodeURIComponent(w));

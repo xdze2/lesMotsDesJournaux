@@ -1,7 +1,16 @@
 # LMdJx, les mots des journaux
 
-De quoi parlait-on la semaine dernière ? L'actualité va vite, et on oublie. Ce projet propose de prendre du recul :
-un mur de mots montre, période par période, ceux que *Le Monde* a employés plus que d'habitude, de 1944 à 2022.
+De quoi parlait-on la semaine dernière ?
+
+L'actualité va vite et on oublie la catastrophe de la veille.
+Ce projet est une expérimentation pour prendre du recul, en créant une frise chronologique des mots de l'actualité.
+
+Une première version (2016) utilisait les flux RSS des quotidiens français.
+La seconde (2026) utilise les mots du journal *Le Monde*, de 1944 à 2022, publiés par l'équipe de
+[Gallicagram](https://www.gallicagram.com/).
+
+Le code de la v2 a été écrit avec l'aide de Claude Code (Opus 5.6). La génération du site n'utilise pas d'IA (LLM), sauf pour la
+liste des catégories des mots (voir [Fonctionnement](#fonctionnement)).
 
 ![Le mur de mots, année par année, à partir de 1968](screenshots/v2_wall.webp)
 

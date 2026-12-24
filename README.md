@@ -1,9 +1,7 @@
 # LMdJx, les mots des journaux
 
 De quoi parlait-on la semaine dernière ? L'actualité va vite, et on oublie. Ce projet propose de prendre du recul :
-un mur de mots montre, période par période, ceux que les journaux ont employés plus que d'habitude.
-
-## v2 : *Le Monde*, 1944–2022
+un mur de mots montre, période par période, ceux que *Le Monde* a employés plus que d'habitude, de 1944 à 2022.
 
 ![Le mur de mots, année par année, à partir de 1968](screenshots/v2_wall.webp)
 
@@ -18,70 +16,51 @@ Un menu permet de ne garder qu'une catégorie (politique, monde, économie, just
 
 ![Les mots du sport, à partir de 1998](screenshots/v2_sport.webp)
 
-Le site est statique (HTML et JavaScript, sans librairie) ; les données sont préparées en Python avec DuckDB.
-Installation et fonctionnement : [v2/README.md](v2/README.md).
+La page « À propos » du site ([site/a-propos.html](site/a-propos.html)) explique la méthode en détail.
 
-Données : [1gram_lemonde](https://huggingface.co/datasets/regicid/1gram_lemonde), de l'équipe de
+## Installation
+
+Le site est statique (HTML et JavaScript, sans librairie). Les données sont préparées en Python avec DuckDB :
+
+```bash
+./download.sh              # 1,7 Go, une seule fois
+uv sync                    # une seule fois
+uv run prepare.py          # nettoie les comptages bruts
+uv run score.py            # trouve les mots inhabituels
+uv run stories.py          # les groupe en histoires
+uv run export.py           # écrit site/data/
+python3 -m http.server 8893 --directory site    # http://localhost:8893
+```
+
+`site/data/` (220 Mo) n'est pas dans git : ces commandes le reconstruisent.
+
+## Fonctionnement
+
+- **Score** : chaque mot est comparé aux 12 mois précédents (5 ans pour la vue par année, 10 ans pour les vues de 5 et 10 ans ;
+  les premières colonnes de ces deux vues sont comparées aux 10 années suivantes).
+- **Histoires** : les mots dont les courbes montent et descendent ensemble (« Trump », « Donald ») sont groupés. Chaque mot de plus
+  dans une histoire compte un peu moins, pour qu'un grand événement ne cache pas les autres.
+- **Majuscules** : les données sont en minuscules. `casing.py` retrouve les majuscules avec les listes de `words/`, une liste de mots français
+  (`listesMots_fr`), les articles de 2016 gardés de la v1 (`dataRssAvant6avril`) et quelques règles.
+- **Catégories** : `categories.tsv` donne une ou plusieurs catégories à environ 7 400 mots. La liste a été écrite par une IA (Claude) et
+  seulement vérifiée par échantillons : elle se corrige à la main, puis `uv run export.py walls` suffit. L'histoire d'un mot règle les cas
+  ambigus et classe les mots absents de la liste (`categories.py`).
+- **Mise en page** : dans une ligne, tous les mots ont la même hauteur, ou sont empilés dans un bloc de cette hauteur. `site/layout.js`
+  choisit les lignes qui changent le moins la taille voulue des mots.
+
+Limites : des mots isolés seulement (pas de « Panama Papers »), quelques majuscules fausses, pas de titres d'articles.
+
+## Données
+
+[1gram_lemonde](https://huggingface.co/datasets/regicid/1gram_lemonde), de l'équipe de
 [Gallicagram](https://www.gallicagram.com/), sous licence
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.fr) (pas d'usage commercial).
 Ce projet n'est pas lié au journal *Le Monde*.
 
-## v1 : les flux RSS, 2016–2017
+## La v1 : les flux RSS, 2016–2017
 
 ![La première version, en avril 2016, pendant les Panama Papers](screenshots/v1.webp)
 
 La première version suivait au jour le jour les flux RSS des quotidiens français, avec la même question : ne parle-t-on
-pas toujours de la même chose ? Son code est à la racine du dépôt et dans `web/`. La v2 utilise encore ses articles de 2016
-(`dataRssAvant6avril`) et sa liste de mots (`listesMots_fr`) pour retrouver les majuscules.
-
-<details>
-<summary>Notes de la v1 : librairies, idées, liens</summary>
-
-### Librairies utilisées
-#### Javascript
-* scroll Sly: http://darsa.in/sly/examples/horizontal.html
-* Bin packing with Packer: https://github.com/jakesgordon/bin-packing
-* Time series graph: http://metricsgraphicsjs.org/
-* Dynamic auto complete input:
-jstayton.github.io/jquery-manifest
-http://jstayton.github.io/jquery-marcopolo/
-
-#### Python
-* RSS: feedparser
-* ELeVE (segmentation des mots): see https://github.com/kodexlab/eleve
-* SqLite3
-
-### To Do
-
-#### Wordspack
-* Infinite scroll: load day on the fly, load a particular day
-* Plusieurs niveauw de zoom: Grp. by week/month
-
-#### Data process
-* Sauvegarder les données brutes dans plusieurs fichiers, ou DB
-* Chercher les doublons dans DB.posts
-
-#### Ngramviewer
-* Zoom sur la courbe, selection d'une plage de date
-* Solution pour filtrer AND.OR  ( pick a color )
-
-#### Nouvelles Fct. possibles
-* Mots autour d'un mot (qu'est ce que l'on dit de .. ?)
-* Filtrer par source
-* Cluster for each day, ngram similarity, cluster glissant...
-
-### Pour la suite
-Highlight
-http://www.jquery.info/scripts/SearchHighlight/demo_en.html
-http://bartaz.github.io/sandbox.js/jquery.highlight.html
-
-Time picker/slider
-http://marcneuwirth.com/blog/2010/02/21/using-a-jquery-ui-slider-to-select-a-time-range/
-
-CrossFilter
-http://square.github.io/crossfilter/
-
-* Detect gram in ngram : "vache" < "vache folle"
-* Detect "Nuit Debout" < "Nuit debout"
-
-</details>
+pas toujours de la même chose ? Son code et ses notes sont conservés dans le tag
+[`v1`](https://github.com/xdze2/lesMotsDesJournaux/tree/v1).

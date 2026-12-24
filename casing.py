@@ -11,7 +11,7 @@ import json
 import pathlib
 import re
 
-ROOT = pathlib.Path(__file__).parent.parent
+HERE = pathlib.Path(__file__).parent
 
 ACRONYMS = set("""onu otan ps udf rpr pc lo ump fn cgt pcf cfdt urss sncf cio hamas_ cds lcr cpnt mpf olp mnr rda prg
 cdu unef anc eta rpf unr spd fln oas fmi mrg cpe pt mrp eelv udr opep pld tva oms edf sfio sfp smic ortf suffr_ gatt rn
@@ -84,7 +84,7 @@ OE_WORDS = set("voeu voeux choeur choeurs oeuf oeufs boeuf boeufs noeud noeuds o
 def seen_in_2016():
     """Case of the words found inside sentences of v1's archived articles."""
     seen = collections.defaultdict(collections.Counter)
-    for path in (ROOT / "dataRssAvant6avril").glob("*.json"):
+    for path in (HERE / "dataRssAvant6avril").glob("*.json"):
         for post in json.loads(path.read_text(encoding="utf-8")).values():
             text = post.get("description") or post.get("summary") or ""
             if isinstance(text, dict):
@@ -98,7 +98,7 @@ def seen_in_2016():
 
 
 def make_caser():
-    words = (ROOT / "listesMots_fr/liste_mots_utf8.txt").read_text(encoding="utf-8").splitlines()
+    words = (HERE / "listesMots_fr/liste_mots_utf8.txt").read_text(encoding="utf-8").splitlines()
     french = {line.split("\t")[0] for line in words} | COMMON
     french |= {w.replace("oe", "œ") for w in french if "oe" in w}
     seen = seen_in_2016()

@@ -54,9 +54,11 @@ function locate(level, date) {
 }
 
 // ---------- wall ----------
+// the big levels are cut into files, by decade or by year: see export.py
+const fileOf = (level, key) => level === "month" ? `month/${key.slice(0, 3)}0` : level === "week" || level === "day" ? `${level}/${key.slice(0, 4)}` : level;
 async function wordsOf(level, key) {
   const code = CATEGORIES[category.value], year = key.slice(0, 4);
-  const [all, more] = await Promise.all([load(level === "week" || level === "day" ? `${level}/${year}` : level),
+  const [all, more] = await Promise.all([load(fileOf(level, key)),
     code && load(`more/${level}/${year}`)]);
   if (!code) return all[key];
   // one category: its words of the wall, then the next best ones, each as a story of its own

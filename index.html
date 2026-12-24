@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMdJx, les mots des journaux</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><span class="logo">LMdJx</span> <span class="sub">Les mots des journaux<br><small><i>Le Monde</i>, 1944–2022</small></span></h1>
+  <div class="zoom" role="group" aria-label="Niveau de zoom">
+    <button data-level="decade">10 ans</button>
+    <button data-level="five">5 ans</button>
+    <button data-level="year">Année</button>
+    <button data-level="quarter">3 mois</button>
+    <button data-level="month">Mois</button>
+    <button data-level="week">Semaine</button>
+    <button data-level="day">Jour</button>
+  </div>
+  <form id="search">
+    <input id="q" type="search" placeholder="Chercher un mot…" autocomplete="off" aria-label="Chercher un mot"
+           role="combobox" aria-expanded="false" aria-controls="suggest">
+    <ul id="suggest" role="listbox" hidden></ul>
+  </form>
+  <select id="category" aria-label="Catégorie">
+    <option value="">Tout</option>
+  </select>
+  <a class="button" href="a-propos.html">À propos</a>
+</header>
+
+<section id="panel" hidden>
+  <div class="panel-head">
+    <ul id="chips"></ul>
+    <div id="plot" class="switch" role="group" aria-label="Valeur du graphique">
+      <button data-plot="rate" title="Combien de fois le mot est employé">Fréquence</button>
+      <button data-plot="score" title="À quel point le mot est inhabituel, par rapport aux 12 mois précédents">Score</button>
+    </div>
+  </div>
+  <div id="chart" class="chart"></div>
+</section>
+
+<main id="wall" tabindex="0" aria-label="Mur de mots, défilement horizontal"><div id="track"></div></main>
+
+<nav id="timeline" aria-label="Frise 1944-2022"><div id="ticks"></div><div id="cursor"></div></nav>
+<footer>Mots plus fréquents que d’habitude dans <i>Le Monde</i>, 1944–2022.
+  Données : <a href="https://www.gallicagram.com/">Gallicagram</a>, <a href="https://huggingface.co/datasets/regicid/1gram_lemonde">1gram_lemonde</a> (CC BY-NC 4.0).</footer>
+<div id="tip" hidden></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>

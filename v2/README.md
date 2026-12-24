@@ -23,7 +23,7 @@ Each column shows the words used more than usual at that time, grouped by story.
 
 ```bash
 ./download.sh                                   # 1.7 GB, once
-uv venv && uv pip install duckdb numpy scipy    # once
+uv venv && uv pip install duckdb==2.0.1 numpy==2.5.5 scipy==1.18.1    # once
 .venv/bin/python prepare.py                     # clean the raw counts
 .venv/bin/python score.py                       # find the words that stand out
 .venv/bin/python stories.py                     # group them into stories
@@ -32,6 +32,8 @@ python3 -m http.server 8893 --directory site    # open http://localhost:8893
 ```
 
 The site is static: `site/` can be hosted anywhere.
+`site/data/` is not in git: these commands rebuild it from the dataset, `categories.tsv`, and two folders kept from v1
+(`dataRssAvant6avril`, `listesMots_fr`).
 
 ## Data
 

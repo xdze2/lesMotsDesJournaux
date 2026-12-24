@@ -9,8 +9,10 @@ words share a category ("tsunami", "séisme", "réacteurs"):
 import collections
 import pathlib
 
-CODES = {"politique": "P", "monde": "M", "economie": "E", "justice": "J",    # must match app.js
-         "catastrophe": "X", "sport": "S", "culture": "C", "science": "T"}
+# [name in categories.tsv and in links, code in the JSON files, name in the menu]; the site reads them in config.json
+CATEGORIES = [["politique", "P", "Politique"], ["monde", "M", "Monde"], ["economie", "E", "Économie"], ["justice", "J", "Justice"],
+              ["catastrophe", "X", "Catastrophes"], ["sport", "S", "Sport"], ["culture", "C", "Culture"], ["science", "T", "Sciences"]]
+CODES = {name: code for name, code, _ in CATEGORIES}
 
 
 def load():

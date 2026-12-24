@@ -14,28 +14,12 @@ import duckdb
 import numpy as np
 from scipy.cluster.hierarchy import fcluster, linkage
 
+from periods import MONDAY, YEARS, span
+
 HERE = pathlib.Path(__file__).parent
 DB = str(HERE / "data/work.duckdb")
-MONDAY = dt.date(1944, 12, 18)
 MAX_DISTANCE = 0.45                       # 1 - correlation; higher = bigger, looser stories
 PAD = {"decade": 365, "five": 365, "year": 180, "quarter": 60, "month": 45, "week": 45, "day": 30}   # days looked at on each side
-
-YEARS = {"decade": 10, "five": 5, "year": 1}
-
-
-def span(level, t):
-    """First and last day of a column."""
-    if level in YEARS:
-        return dt.date(t, 1, 1), dt.date(t + YEARS[level] - 1, 12, 31)
-    if level == "quarter":
-        return dt.date(t // 4, t % 4 * 3 + 1, 1), span("month", t // 4 * 12 + t % 4 * 3 + 2)[1]
-    if level == "month":
-        nxt = dt.date((t + 1) // 12, (t + 1) % 12 + 1, 1)
-        return dt.date(t // 12, t % 12 + 1, 1), nxt - dt.timedelta(1)
-    if level == "week":
-        a = MONDAY + dt.timedelta(7 * t)
-        return a, a + dt.timedelta(6)
-    return t, t
 
 
 def correlation(X):

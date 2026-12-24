@@ -1,8 +1,8 @@
 // Les mots des journaux: a scrollable wall of words, one column per period, from 10 years to 1 day.
 import { hideTip, lineChart, nf, showTip } from "./chart.js";
 import { baseline, fontOf, setColumn } from "./layout.js";
+import { shardOf } from "./shard.js";
 const $ = s => document.querySelector(s);
-const SHARDS = 512;                    // must match export.py
 const LEVELS = ["decade", "five", "year", "quarter", "month", "week", "day"];
 const COL = innerWidth < 500 ? 250 : 300;
 const wall = $("#wall"), track = $("#track"), timeline = $("#timeline");
@@ -16,15 +16,16 @@ const load = path => {
   return cache.get(path);
 };
 const failed = "Les données n’ont pas pu être chargées.";
-const [index, months] = await Promise.all([load("index"), load("months"),
+const [index, months, config] = await Promise.all([load("index"), load("months"), load("config"),
   ...[500, 600, 700].map(w => document.fonts.load(fontOf(w, 40), "aéœ").catch(() => {}))])
   .catch(e => { track.textContent = `${failed} Rechargez la page.`; track.className = "failed"; throw e; });   // words are measured before drawing
 
 const state = { level: "month", first: 0, words: [], plot: "rate" };   // words: [{w, slot, rate}], plot: "rate" or "score"
 const columns = new Map();                               // rendered columns, by position
 
-const CATEGORIES = { politique: "P", monde: "M", economie: "E", justice: "J", catastrophe: "X", sport: "S", culture: "C", science: "T" };   // as in categories.py
+const CATEGORIES = Object.fromEntries(config.categories);  // {name: code}, from categories.py
 const category = $("#category");
+for (const [name, , text] of config.categories) category.add(new Option(text, name));
 const categoryNames = codes => [...category.options].filter(o => o.value && codes.includes(CATEGORIES[o.value])).map(o => o.text).join(" · ");
 category.onchange = () => { redraw(); saveUrl(); };
 
@@ -164,9 +165,8 @@ const keyOf = year => {
 
 // ---------- selected words ----------
 const STEP = 3;                         // months per point of the curves: 1, 3 or 12
-const shard = w => { let h = 0; for (const c of w) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return h % SHARDS; };
 async function rateOf(w) {
-  const flat = (await load(`curve/${shard(w)}`))[w];
+  const flat = (await load(`curve/${shardOf(w, config.shards)}`))[w];
   if (!flat) return null;
   const n = new Array(months.total.length).fill(0);
   for (let i = 0, m = 0; i < flat.length; i += 2) n[m += flat[i]] = flat[i + 1];

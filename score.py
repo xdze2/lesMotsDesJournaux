@@ -16,26 +16,27 @@ import time
 
 import duckdb
 
+from periods import INDEX
+
 HERE = pathlib.Path(__file__).parent
 con = duckdb.connect(str(HERE / "data/work.duckdb"))
 con.execute("SET memory_limit='9GB'; SET threads=6; SET preserve_insertion_order=false")
 t0 = time.time()
 
-MONDAY = "DATE '1944-12-18'"
 CALENDAR = """janvier février fevrier mars avril mai juin juillet août aout septembre octobre novembre
 décembre decembre lundi mardi mercredi jeudi vendredi samedi dimanche""".split()
 # leftovers of web pages, section headings, sports results and broken words
 LAYOUT = """div expr vot fr http https www com html the to that we and of in is for qu rubrique retrouvez lire
 ur urs féd réf rép fd ve ud min sec pts mme mm nos vos blog abonnés""".split()
 
-#        level   integer period index        ref  min_n  min days  min ratio  kept words
+#            ref  min_n  min days  min ratio  kept words
 LEVELS = {
-    "decade": ("greatest(year(d), 1945) // 10 * 10", 10, 300, 100, 1.5,       110),
-    "five":  ("greatest(year(d), 1945) // 5 * 5", 10, 150, 60,      1.5,       110),
-    "quarter": ("year(d)*4 + quarter(d) - 1",  4,   30,    8,       1.5,       100),
-    "year":  ("year(d)",                      5,   60,    25,       1.5,       110),
-    "month": ("year(d)*12 + month(d) - 1",    12,  20,    4,        1.5,       90),
-    "week":  (f"datediff('day', {MONDAY}, d) // 7", 52, 10, 3,      2.0,       70),
+    "decade":  (10,  300,   100,      1.5,       110),
+    "five":    (10,  150,   60,       1.5,       110),
+    "quarter": (4,   30,    8,        1.5,       100),
+    "year":    (5,   60,    25,       1.5,       110),
+    "month":   (12,  20,    4,        1.5,       90),
+    "week":    (52,  10,    3,        2.0,       70),
 }
 chosen = sys.argv[1:] or [*LEVELS, "day"]
 if "day" in chosen and "week" not in chosen:
@@ -56,9 +57,10 @@ def log(msg):
 
 con.execute("CREATE OR REPLACE TEMP TABLE banned AS SELECT unnest(?::VARCHAR[]) AS w", [CALENDAR + LAYOUT])
 
-for level, (index, ref, min_n, min_days, min_ratio, keep) in LEVELS.items():
+for level, (ref, min_n, min_days, min_ratio, keep) in LEVELS.items():
     if level not in chosen:
         continue
+    index = INDEX[level]
     before = f"(ORDER BY t RANGE BETWEEN {ref} PRECEDING AND 1 PRECEDING)"
     after = f"(ORDER BY t RANGE BETWEEN 1 FOLLOWING AND {ref} FOLLOWING)"
     long = level in ("decade", "five")
@@ -96,7 +98,7 @@ con.execute(f"""
     SELECT d, w, n, e, {SCORE} AS score, row_number() OVER (PARTITION BY d ORDER BY score DESC, w) AS r FROM (
         SELECT c.d, v.w, c.n, (a.ref_n + 1) * dd.total / tot.ref_total AS e
         FROM counts c
-        JOIN agg_week a ON a.id = c.id AND a.t = datediff('day', {MONDAY}, c.d) // 7
+        JOIN agg_week a ON a.id = c.id AND a.t = {INDEX['week'].replace(', d)', ', c.d)')}
         JOIN tot ON tot.t = a.t JOIN days dd ON dd.d = c.d JOIN vocab v ON v.id = c.id
         WHERE c.n >= 5 AND a.nd >= 2 AND tot.ref_total > 0 AND v.w NOT IN (FROM banned))
     WHERE n / e >= 3

@@ -1,0 +1,23 @@
+# Common words missing from the French word list: they stay in lowercase
+airlines al altermondialiste altermondialistes ambiguité amiantage anticasseurs antivax apatridie audiovisuelle
+audiovisuelles balladurien balladuriens banlieusards bengalais beur beurs biafrais binational binationaux biodiversité
+bioéthique bitcoin biélorusse biélorusses blacks blockchain blog blogs bobo bobos bonds bosniaque bosniaques burkinabé
+burkini burqa buzz camerounais carpet casting caucus centrafricain chaine chaines chiraquien chypriotes cluster
+clusters coach coaching cocaine congolaises connaitre constantinois coronavirus courriel cuménique del der di dioxine
+distanciel djihad djihadiste djihadistes du déconfinement délocalisation délocalisations démondialisation
+déréglementation el email enchainé entrainement entraineur entraineurs entrainé euro eurodéputé eurodéputés euros
+eurosceptiques euthanasier fake fillonistes followers frontiste frontistes funds gabonais gaullien golden guinéen
+halal hashtag hedge hidjab hooligans hop houthistes hutus hydroalcoolique hydroxychloroquine interaméricaine internet
+intersyndicale irakiennes islamiste ivoirien ivoiriens jamaïcain jamaïcaine jordanien judaïsme junk juppéiste
+katangais khmers kosovars la le leadeur leadeurs lepéniste lepénistes macroniste macronistes mahorais mail mails
+maitre maitres maitrise malien maliens maoïstes microcéphalie midterms migrant mitterrandien moluquois mondialisation
+motors moudjahidins multipolaire naiveté nigérian nigérians nigérien niqab offshore options oranais ougandais
+pachtounes pangolin paralympique paralympiques perestroïka peshmergas podcast prime privatisation privatisations
+prorusse prorusses présentiel putschistes péroniste péronistes quatorzaine quenelle quenelles raffarinade rançongiciel
+rançongiciels rap rave recapitalisation reconfinement reconnaitre remix rhodésien rwandais rwandaise règlementation
+sandiniste sandinistes sanitaires saoudien saoudienne saoudiens saoudite sarkozyste sarkozystes scooter selfie show
+sitcom slovaque slovaques smartphone smartphones souverainiste souverainistes spam stagflation start stock streaming
+subprimes subsidiarité supporteur supporteurs sur surendettement swap sénégalais taliban talibans talk tamouls
+tchadien tchadienne techno timorais titrisation too tories trader traders trading tutsis tweet tweets télétravail
+vaccinal vaccinale vaccinales van vegan vietcong vietcongs vietminh von vtt warrants web yéménite yéménites zadistes
+écolo écolos écotaxe

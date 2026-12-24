@@ -15,8 +15,10 @@ const load = path => {
   }).catch(e => { cache.delete(path); throw e; }));
   return cache.get(path);
 };
+const failed = "Les données n’ont pas pu être chargées.";
 const [index, months] = await Promise.all([load("index"), load("months"),
-  ...[500, 600, 700].map(w => document.fonts.load(fontOf(w, 40), "aéœ").catch(() => {}))]);   // words are measured before drawing
+  ...[500, 600, 700].map(w => document.fonts.load(fontOf(w, 40), "aéœ").catch(() => {}))])
+  .catch(e => { track.textContent = `${failed} Rechargez la page.`; track.className = "failed"; throw e; });   // words are measured before drawing
 
 const state = { level: "month", first: 0, words: [], plot: "rate" };   // words: [{w, slot, rate}], plot: "rate" or "score"
 const columns = new Map();                               // rendered columns, by position
@@ -113,7 +115,11 @@ function refresh() {
   const a = Math.max(0, Math.floor(wall.scrollLeft / COL) - 2);
   const b = Math.min(n - 1, Math.ceil((wall.scrollLeft + wall.clientWidth) / COL) + 2);
   for (const [i, el] of columns) if (i < a || i > b) { el.remove(); columns.delete(i); }
-  for (let i = a; i <= b; i++) if (!columns.has(i)) drawColumn(i).catch(console.error);
+  for (let i = a; i <= b; i++) if (!columns.has(i)) drawColumn(i).catch(e => {
+    console.error(e);
+    const box = columns.get(i)?.querySelector(".words");     // tried again when the column comes back on screen
+    if (box && !box.childElementCount) box.textContent = failed;
+  });
   state.first = Math.min(n - 1, Math.max(0, Math.round(wall.scrollLeft / COL)));
   const p = position();
   $("#cursor").style.left = `${100 * (p.from - FIRST_YEAR) / (LAST_YEAR + 1 - FIRST_YEAR)}%`;
@@ -184,6 +190,7 @@ async function toggleWord(w) {
   if (state.words.some(d => d.w === w)) state.words = state.words.filter(d => d.w !== w);
   else {
     let rate = await rateOf(w);
+    if (state.words.some(d => d.w === w)) return true;   // a second click while the curve was loading
     if (!rate) {                                         // links made before words had capitals
       w = (await load("words")).find(x => x.toLowerCase() === w.toLowerCase());
       rate = w && await rateOf(w);
@@ -333,8 +340,16 @@ function saveUrl() {
   const parts = [state.level, index[state.level][state.first], words, words && state.plot === "score" ? "score" : "", category.value];
   history.replaceState(null, "", "#" + parts.join("/").replace(/\/+$/, ""));
 }
-const [level, date, words, plot, cat] = location.hash.slice(1).split("/");
-if (plot === "score") state.plot = plot;
-if (cat in CATEGORIES) category.value = cat;
-setLevel(LEVELS.includes(level) ? level : "month", /^\d{4}/.test(date || "") ? date : "2015-11");
-for (const w of (words || "").split(",").filter(Boolean)) await toggleWord(decodeURIComponent(w));
+async function readUrl() {
+  const [level, date, words, plot, cat] = location.hash.slice(1).split("/");
+  state.plot = plot === "score" ? plot : "rate";
+  category.value = Object.hasOwn(CATEGORIES, cat ?? "") ? cat : "";
+  state.words = [];
+  drawPanel();
+  setLevel(LEVELS.includes(level) ? level : "month", /^\d{4}/.test(date || "") ? date : "2015-11");
+  for (const w of (words || "").split(",").filter(Boolean)) {
+    try { await toggleWord(decodeURIComponent(w)); } catch (e) { console.error(e); }      // the other words still work
+  }
+}
+addEventListener("hashchange", readUrl);                 // another link opened in the same tab; saveUrl does not trigger it
+await readUrl();

@@ -1,5 +1,7 @@
 # LMdJx, les mots des journaux
 
+**Voir le site : https://xdze2.github.io/lesMotsDesJournaux/**
+
 De quoi parlait-on la semaine dernière ?
 
 L'actualité va vite et on oublie la catastrophe de la veille.

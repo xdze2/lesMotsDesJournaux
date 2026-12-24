@@ -37,7 +37,7 @@
     <li>Cliquez sur un mot pour voir sa courbe depuis 1945. On peut en comparer trois.
       Le bouton « Score » montre quand le mot a fait l’actualité, au lieu de sa fréquence.</li>
     <li>Dans la vue par jour, l’icône à côté de la date ouvre ce jour dans les archives du <i>Monde</i>.</li>
-    <li>Le menu « Tout » permet de ne garder qu’une catégorie (sport, monde, culture…) : le mur se remplit alors de ses seuls mots.</li>
+    <li>Le menu « Tout » permet de ne garder qu’une catégorie (sport, monde, culture…).</li>
   </ul>
 
   <h2>1. Chaque mot reçoit un score</h2>
@@ -78,6 +78,27 @@
   <p>La taille et le contraste d’un mot viennent de son score complet. La taille est ensuite un peu ajustée, pour que
     chaque ligne remplisse la largeur de la colonne.</p>
 
+  <h2>4. Les mots ont des catégories</h2>
+  <p>Le menu « Tout » permet de regarder un seul sujet à la fois :</p>
+  <ul>
+    <li><b>Politique :</b> la vie politique française</li>
+    <li><b>Monde :</b> les pays, leurs dirigeants, les guerres</li>
+    <li><b>Économie :</b> les entreprises, la monnaie, le travail, les grèves</li>
+    <li><b>Justice :</b> les procès, les affaires, les faits divers, les attentats</li>
+    <li><b>Catastrophes :</b> naturelles ou accidentelles</li>
+    <li><b>Sport</b></li>
+    <li><b>Culture :</b> les arts, les médias, l’école, les religions</li>
+    <li><b>Sciences :</b> la recherche, la santé, les techniques</li>
+  </ul>
+  <p>Les catégories viennent d’une liste d’environ 7 400 mots, établie par une IA et seulement vérifiée par échantillons.
+    Un mot peut en avoir plusieurs : « nucléaire » est à la fois dans Monde et dans Sciences.</p>
+  <p>L’<strong>histoire</strong> du mot complète cette liste. En mars 2011, « iode », qui n’y figure pas, est classé dans
+    Catastrophes parce qu’il accompagne « Fukushima » et « séisme ». Pour la même raison, « Japon », d’habitude dans Monde,
+    y est aussi ce mois-là.</p>
+  <p>Quand vous choisissez une catégorie, les scores ne changent pas. La colonne se remplit avec les mots suivants du
+    classement, trop bas pour apparaître sur le mur complet. En 1998, on voit ainsi « Zidane » et « Festina » dans Sport.
+    Si une période a peu de mots dans une catégorie, la colonne reste en partie vide ; un tiret indique qu’il n’y en a aucun.</p>
+
   <h2>Les algorithmes</h2>
   <ul>
     <li><b>Score :</b> rapport de vraisemblance (<i lang="en">log-likelihood ratio</i>, G²), sous la forme d’un résidu de
@@ -96,8 +117,8 @@
     <li>Tout y est en minuscules. Les majuscules sont devinées à l’aide de listes de noms et de sigles, d’articles de
       2016 et d’un dictionnaire : un mot qui n’y figure pas est en général pris pour un nom propre. Il reste des erreurs.</li>
     <li>Un mot fréquent n’est pas forcément un événement important : le mur reflète les choix d’un seul journal.</li>
-    <li>Les catégories ont été attribuées par une IA, puis complétées d’après l’histoire de chaque mot : il y a des erreurs,
-      et beaucoup de mots des vues Mois, Semaine et Jour n’ont pas de catégorie.</li>
+    <li>Certaines catégories sont fausses, et beaucoup de mots des vues Mois, Semaine et Jour n’en ont pas : ils n’apparaissent
+      que sur le mur complet.</li>
   </ul>
 
   <h2>Les données</h2>

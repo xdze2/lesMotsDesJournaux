@@ -19,18 +19,18 @@ button, .button { background: none; border: 1px solid var(--rule); border-radius
 button:hover, .button:hover { background: var(--wash); }
 :focus-visible { outline: 2px solid var(--s0); outline-offset: 1px; }
 
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 16px; }
 h1 { display: flex; align-items: center; gap: 14px; margin: 0 auto 0 0; font-weight: 400; }
 .logo { font: 44px/1 "Permanent Marker", cursive; }
 .sub { font: 700 20px/1.1 "Playfair Display", Georgia, serif; }   /* like the words of the wall */
 .sub small { font-size: 15px; font-weight: 500; color: var(--ink-2); }
 .zoom { display: flex; }
-.zoom button { border-radius: 0; margin-left: -1px; }
+.zoom button { border-radius: 0; margin-left: -1px; padding: 5px 8px; }
 .zoom button:first-child { border-radius: 4px 0 0 4px; }
 .zoom button:last-child { border-radius: 0 4px 4px 0; }
 .zoom [aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-#search { position: relative; }
-#q { width: 200px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); }
+#search { position: relative; flex: 1 1 135px; max-width: 200px; }   /* shrinks first, to keep the header on one line */
+#q { width: 100%; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); }
 #suggest { position: absolute; z-index: 5; inset: 100% 0 auto; margin: 2px 0 0; padding: 4px; list-style: none;
   background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; }
 #suggest li { padding: 4px 8px; cursor: pointer; }
@@ -96,7 +96,9 @@ footer a { color: inherit; }
 #tip .remove { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E"); }
 #tip b { margin-right: 6px; } #tip span { color: var(--ink-2); }
 #tip i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; }
-@media (max-width: 700px) { .panel-head { flex-wrap: wrap; gap: 0 12px; } .switch { margin-left: auto; } .sub { font-size: 17px; white-space: nowrap; } .logo { font-size: 40px; } .zoom button { padding: 5px 4px; font-size: 13px; } h1 { width: 100%; } #q { width: 170px; } #ticks span:nth-child(even) { display: none; } }
+@media (max-width: 1200px) { h1 { gap: 10px; } .logo { font-size: 36px; } .sub { font-size: 17px; white-space: nowrap; } .sub small { font-size: 13px; }
+  .zoom button { padding: 5px 6px; } #search { flex-basis: 125px; } header { column-gap: 10px; } }
+@media (max-width: 700px) { .panel-head { flex-wrap: wrap; gap: 0 12px; } .switch { margin-left: auto; } .sub { font-size: 17px; white-space: nowrap; } .logo { font-size: 40px; } .zoom button { padding: 5px 4px; font-size: 13px; } h1 { width: 100%; } #search { flex: 0 0 170px; } #ticks span:nth-child(even) { display: none; } }
 
 /* page "À propos" */
 .about { display: block; height: auto; overflow: auto; }
